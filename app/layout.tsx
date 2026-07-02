@@ -1,11 +1,19 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
+import { IBM_Plex_Sans, JetBrains_Mono } from 'next/font/google';
 
 import '@/app/globals.css';
 
-const inter = Inter({
+const plex = IBM_Plex_Sans({
   subsets: ['latin'],
-  variable: '--font-inter',
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-plex',
+  display: 'swap',
+});
+
+const jetbrains = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-jetbrains',
   display: 'swap',
 });
 
@@ -14,12 +22,12 @@ export const metadata: Metadata = {
     default: 'learn-backend',
     template: `%s | learn-backend`,
   },
-  description: 'learn-backend — built with next-op-cli',
+  description: 'Interactive, visual backend engineering curriculum — networking first.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} h-full`}>
+    <html lang="en" className={`${plex.variable} ${jetbrains.variable} h-full dark`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

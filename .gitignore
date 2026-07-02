@@ -36,3 +36,4 @@ next-env.d.ts
 
 # Testing
 /coverage/
+.claude/settings.local.json
