@@ -78,6 +78,210 @@ export const curriculum: Section[] = [
       },
     ],
   },
+  {
+    slug: 'databases',
+    title: 'Databases',
+    lessons: [
+      {
+        slug: 'sql-foundations',
+        title: 'SQL Foundations',
+        description: 'Joins, aggregation, subqueries, CTEs and set operations — with practice.',
+        ready: true,
+      },
+      {
+        slug: 'postgres-architecture',
+        title: 'PostgreSQL Architecture',
+        description: 'Processes, shared buffers, pages and TOAST — how Postgres actually runs.',
+        ready: true,
+      },
+      {
+        slug: 'wal-durability',
+        title: 'WAL & Durability',
+        description: 'Write-ahead logging, fsync, checkpoints — why COMMIT survives a crash.',
+        ready: true,
+      },
+      {
+        slug: 'mvcc-vacuum',
+        title: 'MVCC & Vacuum',
+        description: 'Row versions, dead tuples, bloat and wraparound — visualized.',
+        ready: true,
+      },
+      {
+        slug: 'transactions-isolation',
+        title: 'Transactions & Isolation',
+        description: 'ACID, isolation levels and real anomalies — race two transactions yourself.',
+        ready: true,
+      },
+      {
+        slug: 'locks-deadlocks',
+        title: 'Locks & Deadlocks',
+        description: 'Row locks, FOR UPDATE, SKIP LOCKED queues and deadlock forensics.',
+        ready: true,
+      },
+      {
+        slug: 'indexing',
+        title: 'Indexing',
+        description: 'Walk a B-tree yourself; partial, covering, GIN and BRIN — and when not to.',
+        ready: true,
+      },
+      {
+        slug: 'query-performance',
+        title: 'Query Performance',
+        description: 'EXPLAIN, scan types, planner statistics and pagination that scales.',
+        ready: true,
+      },
+      {
+        slug: 'schema-design',
+        title: 'Schema Design',
+        description: 'Normalization to 3NF, design patterns, and when to denormalize.',
+        ready: true,
+      },
+      {
+        slug: 'scaling',
+        title: 'Scaling Databases',
+        description: 'The 7 strategies: caching, partitioning, sharding, replicas, OLTP/OLAP.',
+        ready: true,
+      },
+      {
+        slug: 'scaling-real-world',
+        title: 'Scaling in the Real World',
+        description:
+          'How Instagram, Notion, Shopify, Discord and Figma actually scaled — mapped to the 7 strategies.',
+        ready: true,
+      },
+      {
+        slug: 'advanced-postgres',
+        title: 'Advanced PostgreSQL',
+        description:
+          'JSONB, full-text search, window functions, lateral joins, materialized views.',
+        ready: true,
+      },
+      {
+        slug: 'orm-patterns',
+        title: 'ORM Patterns & Pitfalls',
+        description: 'N+1, race conditions, idempotency — watch query counts live.',
+        ready: true,
+      },
+      {
+        slug: 'migrations',
+        title: 'Zero-Downtime Migrations',
+        description: "Lock queues, expand/contract, safe backfills — changes that don't page you.",
+        ready: true,
+      },
+      {
+        slug: 'replication-ha',
+        title: 'Replication & HA',
+        description: 'WAL streaming, sync vs async, stale reads, failover — animated.',
+        ready: true,
+      },
+      {
+        slug: 'database-security',
+        title: 'Database Security',
+        description: 'Roles, row-level security, pg_hba, TLS and SQL injection defenses.',
+        ready: true,
+      },
+    ],
+  },
+  {
+    slug: 'nosql',
+    title: 'NoSQL & MongoDB',
+    lessons: [
+      {
+        slug: 'sql-vs-nosql',
+        title: 'SQL vs NoSQL: When to Use What',
+        description:
+          'CAP, BASE, the four NoSQL types — and real decisions from Discord, Netflix, Slack.',
+        ready: true,
+      },
+      {
+        slug: 'mongodb-fundamentals',
+        title: 'MongoDB Fundamentals & Schema Design',
+        description: 'Documents, ObjectId, WiredTiger — and embedding vs referencing done right.',
+        ready: true,
+      },
+      {
+        slug: 'mongodb-queries-indexes',
+        title: 'Queries, Aggregation & Indexes',
+        description:
+          'The aggregation pipeline, index types, the ESR rule and pagination that scales.',
+        ready: true,
+      },
+      {
+        slug: 'mongodb-at-scale',
+        title: 'MongoDB at Scale',
+        description:
+          'Replica sets, write concerns, sharding, change streams and schema migrations.',
+        ready: true,
+      },
+    ],
+  },
+  {
+    slug: 'capstone',
+    title: 'Capstone: Maktabah',
+    lessons: [
+      {
+        slug: 'project-brief',
+        title: 'The Project Brief',
+        description:
+          'Meet Maktabah — the product, the traffic story, and Ticket 0: your dev environment.',
+        ready: true,
+      },
+      {
+        slug: 'schema-and-models',
+        title: 'Schema & Models',
+        description: 'Design 7 tables from product requirements — and defend every constraint.',
+        ready: true,
+      },
+      {
+        slug: 'seed-and-endpoints',
+        title: 'Seed Data & Naive Endpoints',
+        description: 'Five million rows and a working API — slow on purpose, for now.',
+        ready: true,
+      },
+      {
+        slug: 'the-n-plus-one-audit',
+        title: 'The N+1 Audit',
+        description: 'Every endpoint gets a query budget of five. Find and fix every N+1.',
+        ready: true,
+      },
+      {
+        slug: 'indexing-and-explain',
+        title: 'Indexing & EXPLAIN',
+        description: 'p95 under 50ms — pg_stat_statements triage, index strategy, trigram search.',
+        ready: true,
+      },
+      {
+        slug: 'races-and-transactions',
+        title: 'Races & Transactions',
+        description: 'Vote counts drift, streaks double-count — fix the concurrency bugs.',
+        ready: true,
+      },
+      {
+        slug: 'caching-and-pooling',
+        title: 'Caching & Connection Pooling',
+        description: 'Launch day: 40× traffic. Cache-aside, stampedes, and PgBouncer.',
+        ready: true,
+      },
+      {
+        slug: 'zero-downtime-migration',
+        title: 'Zero-Downtime Migration',
+        description: 'Change a 5M-row table live — expand/contract, backfill, lock down roles.',
+        ready: true,
+      },
+      {
+        slug: 'replication-and-durability',
+        title: 'Replication & Durability',
+        description: 'A read replica, the stale-read bug, and durability decisions per workload.',
+        ready: true,
+      },
+      {
+        slug: 'partition-or-polyglot',
+        title: 'Partition or Go Polyglot',
+        description: '100M events projected — partition Postgres, then decide: MongoDB?',
+        ready: true,
+      },
+    ],
+  },
 ];
 
 export function lessonPath(sectionSlug: string, lessonSlug: string): string {

@@ -2,8 +2,10 @@
 
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
+import { isPassed, PASS_RATIO, recordQuizResult } from '@/lib/progress';
 import { cn } from '@/lib/utils';
 
 export type QuizQuestion = {
@@ -14,6 +16,7 @@ export type QuizQuestion = {
 };
 
 export function Quiz({ questions }: { questions: QuizQuestion[] }) {
+  const pathname = usePathname();
   const [current, setCurrent] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -25,6 +28,8 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
 
   const next = () => {
     if (current + 1 >= questions.length) {
+      // `score` is already final — it was incremented when the answer was picked
+      recordQuizResult(pathname, score, questions.length);
       setDone(true);
     } else {
       setCurrent(c => c + 1);
@@ -41,6 +46,7 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
 
   if (done) {
     const perfect = score === questions.length;
+    const passed = isPassed({ score, total: questions.length });
     return (
       <section className="mt-14 rounded-xl border border-border bg-card p-8 text-center">
         <p className="font-mono text-xs font-semibold tracking-widest text-muted-foreground uppercase">
@@ -53,9 +59,26 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
         <p className="mt-3 text-sm text-muted-foreground">
           {perfect
             ? 'Perfect. You actually understand this — move on.'
-            : score >= questions.length / 2
-              ? 'Solid. Re-read the sections you missed, then retry.'
+            : passed
+              ? 'Solid. Re-read the sections you missed, then retry for a perfect run.'
               : 'Worth another pass through the lesson before moving on.'}
+        </p>
+        <p
+          className={cn(
+            'mx-auto mt-4 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px]',
+            passed
+              ? 'border-accent/50 bg-accent/10 text-accent'
+              : 'border-border text-muted-foreground',
+          )}
+        >
+          {passed ? (
+            <>
+              <CheckCircle2 className="size-3.5" aria-hidden />
+              Lesson marked complete
+            </>
+          ) : (
+            <>Score {Math.round(PASS_RATIO * 100)}%+ to mark this lesson complete</>
+          )}
         </p>
         <button
           type="button"
