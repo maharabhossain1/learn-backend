@@ -17,7 +17,7 @@ export default function DnsPage() {
   return (
     <article>
       <LessonHeader
-        section="Networking · 06"
+        section="Networking · 07"
         title="DNS — the Domain Name System"
         intro="Every connection you've built so far started from an IP address. Nobody types IP addresses. DNS is the globally distributed database that turns api.example.com into 93.184.216.34 — and it runs before every cold connection your backend makes."
       />

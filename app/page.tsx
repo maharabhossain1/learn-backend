@@ -43,8 +43,8 @@ export default function HomePage() {
           Interactive backend curriculum
         </p>
         <h1 className="mb-6 max-w-3xl text-4xl leading-tight font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-          Learn backend engineering by{' '}
-          <span className="text-accent">watching packets move</span>, not by reading walls of text.
+          Learn backend engineering by <span className="text-accent">watching packets move</span>,
+          not by reading walls of text.
         </h1>
         <p className="mb-10 max-w-2xl text-lg leading-relaxed text-muted-foreground">
           Click through OSI layers, flip the bits of an IP address, and step through TCP and TLS

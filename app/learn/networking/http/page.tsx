@@ -18,7 +18,7 @@ export default function HttpPage() {
   return (
     <article>
       <LessonHeader
-        section="Networking · 07"
+        section="Networking · 08"
         title="HTTP — from 1.1 to 3"
         intro="Everything below this layer existed to carry one thing: HTTP. It's the protocol your Django views, your REST APIs and your browsers all speak. It's also deceptively simple — plain text requests and responses — with thirty years of performance engineering bolted on top."
       />

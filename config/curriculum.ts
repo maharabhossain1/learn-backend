@@ -16,6 +16,7 @@ export const curriculum: Section[] = [
     slug: 'networking',
     title: 'Networking',
     lessons: [
+      // ── Layer 1–4 Foundations ──────────────────────────────────────────
       {
         slug: 'osi-model',
         title: 'The OSI Model',
@@ -47,6 +48,14 @@ export const curriculum: Section[] = [
         ready: true,
       },
       {
+        slug: 'https-setup-costs',
+        title: 'HTTPS Setup Costs',
+        description:
+          'TLS 1.2 vs 1.3, QUIC, TCP Fast Open, and 0-RTT — every way to establish HTTPS, and their real round-trip cost.',
+        ready: true,
+      },
+      // ── Name Resolution & Application Layer ───────────────────────────
+      {
         slug: 'dns',
         title: 'DNS',
         description: 'The internet phonebook: resolvers, root servers, caching.',
@@ -59,9 +68,24 @@ export const curriculum: Section[] = [
         ready: true,
       },
       {
+        slug: 'websocket',
+        title: 'WebSocket',
+        description:
+          'HTTP upgrade, frame masking, backpressure, sticky sessions, and the CSRF risk most teams miss.',
+        ready: true,
+      },
+      // ── Infrastructure & Operations ────────────────────────────────────
+      {
         slug: 'nat-firewalls',
         title: 'NAT & Firewalls',
         description: 'Private networks, port forwarding, connection tracking.',
+        ready: true,
+      },
+      {
+        slug: 'proxies',
+        title: 'Proxies',
+        description:
+          'Forward vs reverse proxy, HTTP CONNECT tunneling, SOCKS5, X-Forwarded-For trust, and MITM debugging.',
         ready: true,
       },
       {
@@ -75,6 +99,80 @@ export const curriculum: Section[] = [
         title: 'Container Networking',
         description: 'Bridges, overlays, service meshes — how containers talk.',
         ready: true,
+      },
+      // ── Operational Security ───────────────────────────────────────────
+      {
+        slug: 'ssh',
+        title: 'SSH',
+        description:
+          'Key exchange, public-key auth, port forwarding, ProxyJump, agent forwarding risk, and hardening.',
+        ready: true,
+      },
+      {
+        slug: 'vpn-tunneling',
+        title: 'VPN & Tunneling',
+        description:
+          'WireGuard internals, IPSec modes, split tunneling, and when a SOCKS proxy beats a VPN.',
+        ready: true,
+      },
+      {
+        slug: 'cdn-edge',
+        title: 'CDN & Edge',
+        description:
+          'PoPs, anycast routing, cache invalidation, edge compute, and the latency math that drives CDN decisions.',
+        ready: true,
+      },
+      // ── Advanced Protocols ─────────────────────────────────────────────
+      {
+        slug: 'grpc',
+        title: 'gRPC',
+        description:
+          'Protobuf wire format, 4 call types, load-balancing traps, and when gRPC hurts you.',
+        ready: true,
+      },
+      {
+        slug: 'webrtc',
+        title: 'WebRTC',
+        description:
+          'ICE, STUN, TURN, SDP, and the P2P/SFU/MCU topology decision that determines your infra bill.',
+        ready: true,
+      },
+      // ── Diagnostics & Infrastructure ──────────────────────────────────
+      {
+        slug: 'icmp-diagnostics',
+        title: 'ICMP & Diagnostics',
+        description:
+          'How ping and traceroute actually work, ICMP message types, TTL, path MTU discovery, and why blocking ICMP breaks things.',
+        ready: false,
+      },
+      {
+        slug: 'routing-gateways',
+        title: 'Routing & Gateways',
+        description:
+          'Default gateway, routing tables, static vs dynamic routing, BGP basics, ECMP, and how packets decide which hop to take.',
+        ready: false,
+      },
+      {
+        slug: 'dhcp',
+        title: 'DHCP',
+        description:
+          'DORA handshake, lease lifecycle, DHCP relay, option 82, DHCP snooping, and what happens when the server is down.',
+        ready: false,
+      },
+      {
+        slug: 'network-debugging',
+        title: 'Network Debugging Tools',
+        description:
+          'tcpdump, Wireshark, ss, dig/nslookup, mtr, nmap, curl -v — the complete toolkit for diagnosing live network problems.',
+        ready: false,
+      },
+      // ── Network Security ───────────────────────────────────────────────
+      {
+        slug: 'network-attacks',
+        title: 'Network Attacks & Defense',
+        description:
+          'DDoS anatomy, port scanning, traffic analysis, IDS/IPS, and what actually stops attackers at the network layer.',
+        ready: false,
       },
     ],
   },

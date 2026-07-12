@@ -25,6 +25,7 @@ Next.js 16 App Router project. All source lives at the repo root — `@/*` is th
 **What this project is**: an interactive learning website for backend engineering. Lessons are visual and interactive (animated packet diagrams, clickable OSI layers, bit-flipping IP explorer) — not walls of text. Dark developer theme: slate background, green accent (`#22C55E`), JetBrains Mono headings + IBM Plex Sans body.
 
 **Routing**
+
 - `app/layout.tsx` — root layout (JetBrains Mono + IBM Plex Sans fonts, dark theme)
 - `app/page.tsx` — landing page with curriculum overview
 - `app/learn/layout.tsx` — sidebar shell for all lessons
@@ -32,6 +33,7 @@ Next.js 16 App Router project. All source lives at the repo root — `@/*` is th
 - `config/curriculum.ts` — single source of truth for sections/lessons/nav; add a lesson here first, `ready: false` shows it as "coming soon"
 
 **Components**
+
 - `components/ui/` — shadcn/ui primitives (Button, Card, Dialog, Input, Badge, Separator)
 - `components/features/learn/` — reusable lesson building blocks. Reuse these before creating new ones:
   - `sequence-player.tsx` — animated packet-exchange diagram (used for TCP/TLS/UDP handshakes; works for any client↔server message flow)
@@ -45,6 +47,7 @@ Next.js 16 App Router project. All source lives at the repo root — `@/*` is th
 **Lesson page pattern**: `LessonHeader` → `ConceptBlock` prose interleaved with interactives → `KeyTakeaways` → `Quiz` (5–6 scenario-based questions, not definition recall) → `LessonPager`. Animations use the `motion` package (`motion/react`); always respect `prefers-reduced-motion` (handled globally in `globals.css`).
 
 **Config & types**
+
 - `config/env.ts` — Zod-validated `process.env`; extend the schema here before adding new env vars, then import `env` from this file (never read `process.env` directly)
 - `config/site.ts` — static site-wide constants
 - `types/api.types.ts` — `ApiResponse<T>` and `ApiError` shared types
@@ -54,11 +57,11 @@ Next.js 16 App Router project. All source lives at the repo root — `@/*` is th
 
 Use these skills when working in this project:
 
-| Skill | Invoke | When to use |
-|---|---|---|
-| `vercel-react-best-practices` | `/vercel-react-best-practices` | React patterns, hooks, component design, performance in Next.js |
-| `vercel-composition-patterns` | `/vercel-composition-patterns` | Component composition, layout patterns, Server vs Client Component decisions |
-| `ui-ux-pro-max` | `/ui-ux-pro-max` | UI/UX design, building or reviewing components, color/typography, shadcn/ui usage |
+| Skill                         | Invoke                         | When to use                                                                       |
+| ----------------------------- | ------------------------------ | --------------------------------------------------------------------------------- |
+| `vercel-react-best-practices` | `/vercel-react-best-practices` | React patterns, hooks, component design, performance in Next.js                   |
+| `vercel-composition-patterns` | `/vercel-composition-patterns` | Component composition, layout patterns, Server vs Client Component decisions      |
+| `ui-ux-pro-max`               | `/ui-ux-pro-max`               | UI/UX design, building or reviewing components, color/typography, shadcn/ui usage |
 
 `ui-ux-pro-max` is a plugin skill — invoke it as `/ui-ux-pro-max` (not `/ui-ux-pro-max:ui-ux-pro-max`).
 
