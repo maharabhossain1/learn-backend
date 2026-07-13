@@ -137,6 +137,13 @@ export const curriculum: Section[] = [
           'ICE, STUN, TURN, SDP, and the P2P/SFU/MCU topology decision that determines your infra bill.',
         ready: true,
       },
+      {
+        slug: 'networking-in-production',
+        title: 'Networking in Production',
+        description:
+          'The timeout stack, keep-alive across Node/Django/Rails, where TLS actually terminates, and DNS caching mismatches — what a backend engineer actually touches versus what the framework hides.',
+        ready: true,
+      },
       // ── Diagnostics & Infrastructure ──────────────────────────────────
       {
         slug: 'icmp-diagnostics',
@@ -172,6 +179,47 @@ export const curriculum: Section[] = [
         title: 'Network Attacks & Defense',
         description:
           'DDoS anatomy, port scanning, traffic analysis, IDS/IPS, and what actually stops attackers at the network layer.',
+        ready: false,
+      },
+    ],
+  },
+  {
+    slug: 'networking-lab',
+    title: 'Practice: Build It From Scratch',
+    lessons: [
+      {
+        slug: 'raw-tcp-echo-server',
+        title: 'Raw TCP: Build an Echo Server',
+        description:
+          'socket(), bind(), listen(), accept() in Python — the blocking accept loop, and why byte streams have no built-in message boundaries.',
+        ready: false,
+      },
+      {
+        slug: 'http-server-from-a-socket',
+        title: 'HTTP/1.1 From a Raw Socket',
+        description:
+          'Parse a request line and headers off raw bytes, write a valid HTTP/1.1 response by hand, and implement Content-Length framing and keep-alive.',
+        ready: false,
+      },
+      {
+        slug: 'websocket-handshake-by-hand',
+        title: 'WebSocket Handshake, By Hand',
+        description:
+          'Detect the Upgrade request, compute Sec-WebSocket-Accept with SHA-1 and the magic GUID, and parse/write WS frames on the same socket.',
+        ready: false,
+      },
+      {
+        slug: 'build-a-reverse-proxy',
+        title: 'Build a Reverse Proxy',
+        description:
+          "Node's net module: accept a client, connect upstream, pipe bytes both ways, and rewrite Host and X-Forwarded-For.",
+        ready: false,
+      },
+      {
+        slug: 'tls-termination-by-hand',
+        title: 'TLS Termination, By Hand',
+        description:
+          'Generate a self-signed cert with openssl, terminate TLS at your proxy, forward plaintext upstream, and inspect the handshake with openssl s_client.',
         ready: false,
       },
     ],

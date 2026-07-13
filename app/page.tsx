@@ -8,16 +8,19 @@ import {
   Layers,
   Network,
   Terminal,
+  Wrench,
   Zap,
 } from 'lucide-react';
 import Link from 'next/link';
 
 import { curriculum, lessonPath } from '@/config/curriculum';
 
-const sectionIcons = [Network, Database, FileJson, Hammer];
+const sectionIcons = [Network, Wrench, Database, FileJson, Hammer];
 
 const sectionDescriptions: Record<string, string> = {
   networking: 'Packets, protocols, and the stack every backend engineer must understand.',
+  'networking-lab':
+    'Stop reading about sockets — open one. Build a TCP server, then HTTP, WebSocket, a proxy, and TLS on top of it, layer by layer.',
   databases: 'PostgreSQL inside-out: indexes, transactions, locks, and real scaling strategies.',
   nosql: 'When and how to go beyond SQL — MongoDB, CAP theorem, and real tradeoffs.',
   capstone: 'Build a production-grade backend from scratch, milestone by milestone.',
@@ -157,7 +160,7 @@ export default function HomePage() {
       <footer className="mt-24 flex flex-wrap items-center gap-6 border-t border-border pt-8 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <Layers className="size-3.5" aria-hidden />
-          Networking → Databases → NoSQL & MongoDB → Capstone
+          Networking → Build It → Databases → NoSQL & MongoDB → Capstone
         </span>
         <span className="flex items-center gap-1.5">
           <GitBranch className="size-3.5" aria-hidden />

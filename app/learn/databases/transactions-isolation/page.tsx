@@ -126,6 +126,55 @@ export default function TransactionsIsolationPage() {
         ]}
       />
 
+      <ConceptBlock title="See it: phantom read at READ COMMITTED">
+        <p>
+          A non-repeatable read is the same <em>row</em> changing value; a{' '}
+          <strong>phantom read</strong> is a <em>new row</em> matching your WHERE clause appearing
+          (or vanishing) between two runs of the same query — because READ COMMITTED re-evaluates
+          the query against the latest committed data every time, not just the row you already
+          touched:
+        </p>
+      </ConceptBlock>
+
+      <TxnLab
+        title="Phantom read (READ COMMITTED)"
+        sessionA="Session A — pending-orders report"
+        sessionB="Session B — new checkout"
+        initialState="orders: 3 rows with status = 'pending'"
+        steps={[
+          {
+            session: 'A',
+            sql: 'BEGIN;',
+            note: 'Session A starts a transaction at the default READ COMMITTED level.',
+          },
+          {
+            session: 'A',
+            sql: "SELECT count(*) FROM orders WHERE status = 'pending';",
+            result: 'count: 3',
+            note: 'First read: 3 pending orders.',
+          },
+          {
+            session: 'B',
+            sql: "INSERT INTO orders (status) VALUES ('pending'); COMMIT;",
+            note: "Session B checks out and commits a brand-new pending order while A's transaction is still open.",
+            tone: 'accent',
+          },
+          {
+            session: 'A',
+            sql: "SELECT count(*) FROM orders WHERE status = 'pending';",
+            result: 'count: 4',
+            note: "Same query, same transaction — a row appeared out of nowhere. Not a row A already read changing; a row A never saw materializing. That's the phantom.",
+            tone: 'warn',
+          },
+          {
+            session: 'A',
+            sql: 'COMMIT;',
+            note: 'Fix: BEGIN ISOLATION LEVEL REPEATABLE READ. Postgres takes REPEATABLE READ further than the SQL standard requires — it prevents phantoms too, so both counts would have returned 3.',
+            tone: 'accent',
+          },
+        ]}
+      />
+
       <ConceptBlock title="See it: the lost update — the classic money bug">
         <p>
           The most expensive anomaly in practice. Two requests both read a balance, both compute a
@@ -222,7 +271,7 @@ export default function TransactionsIsolationPage() {
       <KeyTakeaways
         points={[
           'ACID: atomicity via WAL, consistency via constraints, isolation via snapshots (the tunable one), durability via fsync-before-COMMIT-returns.',
-          'READ COMMITTED (default): fresh snapshot per statement — non-repeatable reads and lost updates are possible. REPEATABLE READ: one snapshot per transaction.',
+          'READ COMMITTED (default): fresh snapshot per statement — non-repeatable reads, phantom reads, and lost updates are all possible. REPEATABLE READ: one snapshot per transaction, and in Postgres that also blocks phantoms.',
           'Lost updates: fix with atomic writes (balance = balance - 20, Django F() expressions) or SELECT ... FOR UPDATE — never read-compute-write across statements.',
           'Write skew breaks invariants across different rows; only SERIALIZABLE (with retry logic) prevents it.',
           'Keep transactions short: no external API calls inside, no idle-in-transaction, batch loops. pg_stat_activity is your live diagnosis tool.',
@@ -243,6 +292,17 @@ export default function TransactionsIsolationPage() {
               '-- T1:\nBEGIN ISOLATION LEVEL REPEATABLE READ;\nSELECT balance FROM accounts WHERE id = 1;  -- 100\n-- T2:\nUPDATE accounts SET balance = 50 WHERE id = 1;\n-- T1:\nSELECT balance FROM accounts WHERE id = 1;  -- still 100\nCOMMIT;\nSELECT balance FROM accounts WHERE id = 1;  -- now 50',
             explanation:
               'At REPEATABLE READ the snapshot is taken at the first statement and held for the whole transaction, so committed changes from others stay invisible until you commit. This is how pg_dump reads a consistent database while writes continue.',
+          },
+          {
+            prompt:
+              "Reproduce a phantom read: in terminal 1, BEGIN and run SELECT count(*) ... WHERE status = 'pending' twice; between the two runs, INSERT and COMMIT a new pending row from terminal 2. Then repeat at BEGIN ISOLATION LEVEL REPEATABLE READ and confirm the count no longer changes.",
+            setup:
+              "CREATE TABLE orders (id serial PRIMARY KEY, status text);\nINSERT INTO orders (status) VALUES ('pending'), ('pending'), ('pending');",
+            hint: "Unlike the non-repeatable read exercise, you're not touching an existing row — you're inserting a brand-new one that matches the WHERE clause.",
+            solution:
+              "-- T1:\nBEGIN ISOLATION LEVEL REPEATABLE READ;\nSELECT count(*) FROM orders WHERE status = 'pending';  -- 3\n-- T2:\nINSERT INTO orders (status) VALUES ('pending'); COMMIT;\n-- T1:\nSELECT count(*) FROM orders WHERE status = 'pending';  -- still 3\nCOMMIT;\nSELECT count(*) FROM orders WHERE status = 'pending';  -- now 4",
+            explanation:
+              'At READ COMMITTED the second SELECT re-scans against the latest committed data and picks up the new row. REPEATABLE READ freezes the snapshot at the first statement, so inserts from other committed transactions stay invisible for the rest of the transaction — same mechanism that fixes the non-repeatable read, applied to a new row instead of a changed one.',
           },
           {
             prompt:
@@ -302,6 +362,18 @@ export default function TransactionsIsolationPage() {
             answer: 1,
             explanation:
               'Non-repeatable reads across a multi-statement transaction are expected at READ COMMITTED. REPEATABLE READ gives every statement the same snapshot with no locking cost for readers — exactly the pg_dump technique.',
+          },
+          {
+            question:
+              "A dashboard opens one transaction and runs SELECT count(*) FROM orders WHERE status = 'pending' twice, five seconds apart, with no other query in between. The count goes from 3 to 4 even though no existing row it read was touched. What happened?",
+            options: [
+              'A phantom read — a new row matching the WHERE clause was inserted and committed by another transaction between the two SELECTs; REPEATABLE READ would freeze the snapshot and keep both counts at 3',
+              'A dirty read — the dashboard saw an uncommitted insert from another transaction',
+              'A lost update — two transactions wrote to the same row and one overwrote the other',
+            ],
+            answer: 0,
+            explanation:
+              'This is the phantom read: at READ COMMITTED every statement re-scans the table against the latest committed data, so a brand-new row can appear (or a matching one can disappear) between two runs of an identical query. A dirty read would require seeing uncommitted data, which Postgres never allows. A lost update needs a read-modify-write race on the same row, not a new row appearing.',
           },
           {
             question:

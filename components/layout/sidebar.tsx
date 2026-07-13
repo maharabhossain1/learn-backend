@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronRight, Database, Layers, Network, Terminal } from 'lucide-react';
+import { Check, ChevronRight, Database, Layers, Network, Terminal, Wrench } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 
 const sectionIcons: Record<string, typeof Network> = {
   networking: Network,
+  'networking-lab': Wrench,
   databases: Database,
 };
 
