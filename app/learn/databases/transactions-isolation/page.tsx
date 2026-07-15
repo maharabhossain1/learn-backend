@@ -79,6 +79,53 @@ export default function TransactionsIsolationPage() {
         ]}
       />
 
+      <ConceptBlock title="See it: why you can't reproduce a dirty read in Postgres">
+        <p>
+          A <strong>dirty read</strong> is seeing another transaction&apos;s <em>uncommitted</em>{' '}
+          data — data that might vanish a moment later on ROLLBACK. It&apos;s the only anomaly in
+          the table with no Postgres demo, because Postgres refuses to produce one at any isolation
+          level, including when you explicitly ask for the weakest one:
+        </p>
+      </ConceptBlock>
+
+      <TxnLab
+        title="Attempted dirty read (READ UNCOMMITTED, requested)"
+        sessionA="Session A — transfer"
+        sessionB="Session B — balance check"
+        initialState="accounts: id=1 balance=100"
+        steps={[
+          {
+            session: 'A',
+            sql: 'BEGIN;',
+            note: 'Session A starts a transfer.',
+          },
+          {
+            session: 'A',
+            sql: 'UPDATE accounts SET balance = 500 WHERE id = 1;',
+            note: 'A writes 500 but has not committed — this row is uncommitted, in-flight, and could still be undone.',
+          },
+          {
+            session: 'B',
+            sql: 'BEGIN ISOLATION LEVEL READ UNCOMMITTED;\nSELECT balance FROM accounts WHERE id = 1;',
+            result: 'balance: 100',
+            note: "B explicitly asks for READ UNCOMMITTED — the level that permits dirty reads — and still gets 100, not 500. Postgres silently upgrades READ UNCOMMITTED to READ COMMITTED; it's the one level it never actually implements.",
+            tone: 'accent',
+          },
+          {
+            session: 'A',
+            sql: 'ROLLBACK;',
+            note: 'A aborts the transfer. The 500 never happened — and B never saw it either.',
+          },
+          {
+            session: 'B',
+            sql: 'SELECT balance FROM accounts WHERE id = 1;',
+            result: 'balance: 100',
+            note: "If B had seen 500 before the rollback — say, printed a receipt or triggered a fraud alert off it — that action would now reference money that never moved. That's the failure mode dirty reads allow, and why no mainstream SQL database ships it as reachable behavior.",
+            tone: 'warn',
+          },
+        ]}
+      />
+
       <ConceptBlock title="See it: non-repeatable read at READ COMMITTED">
         <p>
           Postgres&apos;s default is <strong>READ COMMITTED</strong>: every <em>statement</em> takes
@@ -271,6 +318,7 @@ export default function TransactionsIsolationPage() {
       <KeyTakeaways
         points={[
           'ACID: atomicity via WAL, consistency via constraints, isolation via snapshots (the tunable one), durability via fsync-before-COMMIT-returns.',
+          'Dirty reads (seeing uncommitted data) are never possible in Postgres, even if you explicitly request READ UNCOMMITTED — it silently upgrades to READ COMMITTED.',
           'READ COMMITTED (default): fresh snapshot per statement — non-repeatable reads, phantom reads, and lost updates are all possible. REPEATABLE READ: one snapshot per transaction, and in Postgres that also blocks phantoms.',
           'Lost updates: fix with atomic writes (balance = balance - 20, Django F() expressions) or SELECT ... FOR UPDATE — never read-compute-write across statements.',
           'Write skew breaks invariants across different rows; only SERIALIZABLE (with retry logic) prevents it.',
@@ -282,6 +330,17 @@ export default function TransactionsIsolationPage() {
         title="Transactions"
         intro="Run these against any scratch Postgres (docker run --rm -e POSTGRES_PASSWORD=x -p 5432:5432 postgres). Open two psql terminals for the concurrency ones — actually seeing the block happen is the point."
         exercises={[
+          {
+            prompt:
+              "Try to force a dirty read: in terminal 1, BEGIN, UPDATE a row, and leave the transaction open (don't commit). In terminal 2, BEGIN ISOLATION LEVEL READ UNCOMMITTED and SELECT the same row. Confirm you still get the old, committed value — then check what isolation level Postgres actually gave you.",
+            setup:
+              'CREATE TABLE accounts (id int PRIMARY KEY, balance int);\nINSERT INTO accounts VALUES (1, 100);',
+            hint: "SHOW transaction_isolation; run inside terminal 2's transaction will tell you what level you actually got.",
+            solution:
+              '-- T1:\nBEGIN;\nUPDATE accounts SET balance = 500 WHERE id = 1;  -- not committed\n-- T2:\nBEGIN ISOLATION LEVEL READ UNCOMMITTED;\nSHOW transaction_isolation;  -- "read committed"\nSELECT balance FROM accounts WHERE id = 1;  -- 100, not 500\n-- T1:\nROLLBACK;',
+            explanation:
+              'Postgres accepts READ UNCOMMITTED syntax for standards compliance but silently treats it as READ COMMITTED — there is no code path in Postgres that ever exposes uncommitted data. Other databases (older MySQL/InnoDB configurations, SQL Server with certain hints) do implement true READ UNCOMMITTED and can dirty-read; Postgres architecturally cannot.',
+          },
           {
             prompt:
               'Reproduce the non-repeatable read: in terminal 1, BEGIN and SELECT a row twice; between the two reads, UPDATE and COMMIT that row from terminal 2. Then repeat the whole experiment with BEGIN ISOLATION LEVEL REPEATABLE READ and confirm the second read no longer changes.',
@@ -339,6 +398,18 @@ export default function TransactionsIsolationPage() {
 
       <Quiz
         questions={[
+          {
+            question:
+              'A transaction runs BEGIN ISOLATION LEVEL READ UNCOMMITTED and reads a row that another, still-open transaction has updated but not committed. What value does it see in Postgres?',
+            options: [
+              'The old, last-committed value — Postgres maps READ UNCOMMITTED onto READ COMMITTED and never exposes uncommitted data',
+              'The new, uncommitted value — that is what READ UNCOMMITTED means',
+              'An error, because reading a row someone else is writing is blocked',
+            ],
+            answer: 0,
+            explanation:
+              "Postgres accepts the READ UNCOMMITTED syntax but has no implementation of it — it silently behaves like READ COMMITTED, so the dirty read never actually happens. This is a Postgres-specific guarantee, not a general SQL one: some other databases genuinely can dirty-read at this level. And no, the reader isn't blocked — it just gets a safe, committed value instead of an error.",
+          },
           {
             question:
               'Two Django requests run simultaneously: both read wallet.balance (1000), request A saves balance=700, request B saves balance=800. Final balance is 800 and no error was raised. What happened and what is the correct fix?',
