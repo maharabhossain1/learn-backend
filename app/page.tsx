@@ -7,6 +7,7 @@ import {
   Hammer,
   Layers,
   Network,
+  SquareTerminal,
   Terminal,
   Wrench,
   Zap,
@@ -34,9 +35,18 @@ export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-5xl flex-col px-6 py-16 sm:py-24">
       {/* Wordmark */}
-      <div className="mb-20 flex items-center gap-2.5">
-        <Terminal className="size-5 text-accent" aria-hidden />
-        <span className="font-mono text-sm font-semibold tracking-tight">learn-backend</span>
+      <div className="mb-20 flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <Terminal className="size-5 text-accent" aria-hidden />
+          <span className="font-mono text-sm font-semibold tracking-tight">learn-backend</span>
+        </div>
+        <Link
+          href="/practice"
+          className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
+        >
+          <SquareTerminal className="size-3.5" aria-hidden />
+          SQL Practice Hub
+        </Link>
       </div>
 
       {/* Hero */}
