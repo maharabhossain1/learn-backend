@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
 const NODE_WIDTH = 240;
 const HEADER_HEIGHT = 32;
 const ROW_HEIGHT = 24;
-const EDGE_COLOR = '#22C55E';
+const EDGE_COLOR = 'var(--accent)';
 
 function targetHandleId(column: string): string {
   return `t-${column}`;
@@ -149,8 +149,8 @@ function layoutGraph(schema: DomainSchema): { nodes: Node<TableNodeData>[]; edge
       type: 'smoothstep',
       pathOptions: { borderRadius: 12 },
       style: { stroke: EDGE_COLOR, strokeWidth: 1.5 },
-      labelStyle: { fill: '#f8fafc', fontSize: 10 },
-      labelBgStyle: { fill: '#0f172a', fillOpacity: 0.9 },
+      labelStyle: { fill: 'var(--foreground)', fontSize: 10 },
+      labelBgStyle: { fill: 'var(--background)', fillOpacity: 0.9 },
       labelBgPadding: [4, 2],
       markerEnd: { type: MarkerType.ArrowClosed, color: EDGE_COLOR, width: 14, height: 14 },
     })),
@@ -239,13 +239,13 @@ export function SchemaErdDialog({ slug, open, onOpenChange }: SchemaErdDialogPro
                 minZoom={0.1}
                 proOptions={{ hideAttribution: true }}
               >
-                <Background color="#334155" />
+                <Background color="var(--border-strong)" />
                 <Controls className="[&_button]:border-border! [&_button]:bg-card! [&_button]:fill-foreground! [&_button]:hover:bg-muted!" />
                 <MiniMap
-                  maskColor="rgba(15, 23, 42, 0.7)"
-                  style={{ backgroundColor: '#0f172a' }}
-                  nodeColor="#22C55E"
-                  nodeStrokeColor="#0f172a"
+                  maskColor="var(--scrim)"
+                  style={{ backgroundColor: 'var(--background)' }}
+                  nodeColor="var(--accent)"
+                  nodeStrokeColor="var(--background)"
                 />
               </ReactFlow>
             </ReactFlowProvider>

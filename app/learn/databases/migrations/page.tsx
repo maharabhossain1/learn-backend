@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -98,14 +99,18 @@ export default function MigrationsPage() {
           Postgres has 8 lock levels, weakest to strongest. You only need to know where the common
           operations sit:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`ACCESS SHARE           ← SELECT
+        <CodeBlock
+          code={`ACCESS SHARE           ← SELECT
 ROW SHARE              ← SELECT FOR UPDATE
 ROW EXCLUSIVE          ← INSERT, UPDATE, DELETE
 SHARE UPDATE EXCLUSIVE ← VACUUM, CREATE INDEX CONCURRENTLY, VALIDATE CONSTRAINT
 SHARE                  ← CREATE INDEX (non-concurrent) — blocks writes!
 SHARE ROW EXCLUSIVE    ← CREATE TRIGGER
 EXCLUSIVE              ← rarely used directly
-ACCESS EXCLUSIVE       ← ALTER TABLE, DROP TABLE, TRUNCATE — blocks EVERYTHING`}</pre>
+ACCESS EXCLUSIVE       ← ALTER TABLE, DROP TABLE, TRUNCATE — blocks EVERYTHING`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           The safe DDL tools all live at <strong>SHARE UPDATE EXCLUSIVE</strong>, which only
           conflicts with other schema changes and VACUUM — reads and writes flow freely. Notice the
@@ -123,13 +128,17 @@ ACCESS EXCLUSIVE       ← ALTER TABLE, DROP TABLE, TRUNCATE — blocks EVERYTHI
           acquired the lock but is taking suspiciously long (a sign you triggered a table rewrite
           you didn&apos;t expect).
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SET lock_timeout = '2s';        -- can't get the lock in 2s → error, not queue
+        <CodeBlock
+          code={`SET lock_timeout = '2s';        -- can't get the lock in 2s → error, not queue
 SET statement_timeout = '30s';  -- got the lock but running long → killed
 
 ALTER TABLE orders ADD COLUMN notes TEXT;
 
 RESET lock_timeout;
-RESET statement_timeout;`}</pre>
+RESET statement_timeout;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           A migration that errors out is a non-event: read the error, retry off-peak. A migration
           that queues behind a long transaction is an outage in progress. This is the single
@@ -211,7 +220,8 @@ RESET statement_timeout;`}</pre>
           <strong>INVALID</strong> index: it takes up space and slows down writes but is never used
           by queries. You must find it, drop it, and retry.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- DANGEROUS: blocks all writes for the whole build
+        <CodeBlock
+          code={`-- DANGEROUS: blocks all writes for the whole build
 CREATE INDEX ON orders (user_id);
 
 -- SAFE: writes continue (takes longer, worth it)
@@ -224,7 +234,10 @@ WHERE indrelid = 'orders'::regclass AND NOT indisvalid;
 
 -- Clean up and retry:
 DROP INDEX CONCURRENTLY idx_orders_user_id;
-CREATE INDEX CONCURRENTLY idx_orders_user_id ON orders (user_id);`}</pre>
+CREATE INDEX CONCURRENTLY idx_orders_user_id ON orders (user_id);`}
+          language="sql"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="Recipe 2: NOT VALID + VALIDATE — constraints without the freeze">
@@ -235,13 +248,17 @@ CREATE INDEX CONCURRENTLY idx_orders_user_id ON orders (user_id);`}</pre>
           existing rows just aren&apos;t certified yet. Then <code>VALIDATE CONSTRAINT</code> does
           the full scan under SHARE UPDATE EXCLUSIVE, so reads and writes continue throughout.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- Step 1: instant — enforced for new rows, old rows not yet checked
+        <CodeBlock
+          code={`-- Step 1: instant — enforced for new rows, old rows not yet checked
 ALTER TABLE orders ADD CONSTRAINT fk_orders_user
     FOREIGN KEY (user_id) REFERENCES users(id)
     NOT VALID;
 
 -- Step 2: full scan without blocking reads/writes; run whenever
-ALTER TABLE orders VALIDATE CONSTRAINT fk_orders_user;`}</pre>
+ALTER TABLE orders VALIDATE CONSTRAINT fk_orders_user;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           The same route makes <strong>NOT NULL</strong> safe on a large table. A naive{' '}
           <code>SET NOT NULL</code> scans everything under ACCESS EXCLUSIVE. Instead: add{' '}
@@ -261,7 +278,8 @@ ALTER TABLE orders VALIDATE CONSTRAINT fk_orders_user;`}</pre>
           backfill, switch code over), and <strong>contract</strong> (remove the old structure once
           nothing references it). A column rename, end to end:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- EXPAND: add the new column (instant, nullable)
+        <CodeBlock
+          code={`-- EXPAND: add the new column (instant, nullable)
 ALTER TABLE users ADD COLUMN handle TEXT;
 
 -- Keep new writes in sync with a trigger (dual-write):
@@ -281,7 +299,10 @@ UPDATE users SET handle = username WHERE handle IS NULL;  -- in batches
 -- CONTRACT: only after every instance is on new code
 DROP TRIGGER trg_sync_handle ON users;
 DROP FUNCTION sync_handle();
-ALTER TABLE users DROP COLUMN username;`}</pre>
+ALTER TABLE users DROP COLUMN username;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           This yields the <strong>deploy-order rule</strong> that saves you from the classic
           rolling-deploy crash: <em>additive</em> changes go DB-first (old code ignores a new
@@ -300,7 +321,8 @@ ALTER TABLE users DROP COLUMN username;`}</pre>
           <strong>bloat</strong> for VACUUM to mop up. Batch it, and sleep between batches so
           replicas catch up:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`DO $$
+        <CodeBlock
+          code={`DO $$
 DECLARE
     batch_size INT := 5000;
     min_id BIGINT; max_id BIGINT; current_id BIGINT;
@@ -324,7 +346,10 @@ FROM users;
 -- Monitor replication lag while it runs:
 SELECT client_addr,
        pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) AS lag_bytes
-FROM pg_stat_replication;`}</pre>
+FROM pg_stat_replication;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Tune the dials against reality: start at ~1000 rows per batch; if lag grows, shrink the
           batch or lengthen the sleep; if lag stays flat, grow the batch and finish sooner.
@@ -360,7 +385,8 @@ FROM pg_stat_replication;`}</pre>
           <code>VALIDATE CONSTRAINT</code>, <code>lock_timeout</code>, <code>CONCURRENTLY</code>.
           Always give it a <code>reverse_sql</code> so the migration stays reversible.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`class Migration(migrations.Migration):
+        <CodeBlock
+          code={`class Migration(migrations.Migration):
     atomic = False  # CONCURRENTLY cannot run in a transaction
 
     dependencies = [('orders', '0005_add_status_column')]
@@ -373,7 +399,10 @@ FROM pg_stat_replication;`}</pre>
             """,
             reverse_sql="DROP INDEX CONCURRENTLY IF EXISTS idx_orders_user_id;",
         ),
-    ]`}</pre>
+    ]`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           <strong>
             <code>SeparateDatabaseAndState</code>
@@ -414,7 +443,8 @@ FROM pg_stat_replication;`}</pre>
           step — you&apos;re hand-editing production state at 2 AM.
         </p>
         <p>Before any production migration, run the checklist:</p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- 1. How big is the table? (rewrite cost)
+        <CodeBlock
+          code={`-- 1. How big is the table? (rewrite cost)
 SELECT relname, pg_size_pretty(pg_total_relation_size(relid)), n_live_tup
 FROM pg_stat_user_tables WHERE relname = 'orders';
 
@@ -434,7 +464,10 @@ SET lock_timeout = '3s';
 SET statement_timeout = '60s';
 
 -- 5. Preview the SQL:  python manage.py sqlmigrate orders 0006
--- 6. Backup / know your PITR window for anything destructive.`}</pre>
+-- 6. Backup / know your PITR window for anything destructive.`}
+          language="sql"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <KeyTakeaways

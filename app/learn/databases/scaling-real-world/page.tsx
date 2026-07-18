@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -50,7 +51,8 @@ export default function ScalingRealWorldPage() {
           and — crucially — <strong>the shard is embedded in the ID</strong>, so given any photo ID
           you know exactly which shard holds it without a lookup.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- Instagram-style 64-bit ID (published version, simplified)
+        <CodeBlock
+          code={`-- Instagram-style 64-bit ID (published version, simplified)
 -- | 41 bits: ms since custom epoch | 13 bits: shard id | 10 bits: sequence |
 
 CREATE OR REPLACE FUNCTION shard_5.next_id() RETURNS bigint AS $$
@@ -64,7 +66,10 @@ BEGIN
     SELECT FLOOR(EXTRACT(EPOCH FROM clock_timestamp()) * 1000) INTO now_ms;
     RETURN ((now_ms - our_epoch) << 23) | (shard_id << 10) | seq_id;
 END;
-$$ LANGUAGE plpgsql;`}</pre>
+$$ LANGUAGE plpgsql;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Later, feed and activity fan-out — write-heavy, append-only, no joins — moved to
           Cassandra, which is a preview of Discord&apos;s story below. But the core lesson is the
@@ -209,7 +214,8 @@ $$ LANGUAGE plpgsql;`}</pre>
           history, this month&apos;s stats. Data from 2023 is read almost never. That shape has a
           rung-5 name: partition, then tier.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- Rung 5: monthly range partitions (pg_partman automates the lifecycle)
+        <CodeBlock
+          code={`-- Rung 5: monthly range partitions (pg_partman automates the lifecycle)
 CREATE TABLE reading_events (
     id         bigint GENERATED ALWAYS AS IDENTITY,
     user_id    bigint      NOT NULL,
@@ -227,7 +233,10 @@ SELECT surah, ayah, read_at
 FROM reading_events
 WHERE user_id = $1 AND (read_at, id) < ($2, $3)   -- cursor from last row
 ORDER BY read_at DESC, id DESC
-LIMIT 50;`}</pre>
+LIMIT 50;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Three rungs, no new machines. <strong>Partitioning</strong> by month means streak queries
           prune to 2–3 small partitions instead of scanning 100M rows, and archival is a{' '}

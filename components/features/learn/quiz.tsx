@@ -53,7 +53,7 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
           Check yourself — result
         </p>
         <p className="mt-4 font-mono text-5xl font-bold">
-          <span className={perfect ? 'text-accent' : 'text-foreground'}>{score}</span>
+          <span className={perfect ? 'text-success' : 'text-foreground'}>{score}</span>
           <span className="text-muted-foreground">/{questions.length}</span>
         </p>
         <p className="mt-3 text-sm text-muted-foreground">
@@ -67,7 +67,7 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
           className={cn(
             'mx-auto mt-4 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[11px]',
             passed
-              ? 'border-accent/50 bg-accent/10 text-accent'
+              ? 'border-success/50 bg-success/10 text-success'
               : 'border-border text-muted-foreground',
           )}
         >
@@ -130,11 +130,8 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
                       'flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm transition-all',
                       !answered &&
                         'cursor-pointer border-border hover:border-accent/50 hover:bg-muted/50',
-                      answered && isAnswer && 'border-accent bg-accent/10 text-accent',
-                      answered &&
-                        isPicked &&
-                        !isAnswer &&
-                        'border-destructive bg-destructive/10 text-destructive',
+                      answered && isAnswer && 'border-success bg-success/10 text-success',
+                      answered && isPicked && !isAnswer && 'border-danger bg-danger/10 text-danger',
                       answered && !isPicked && !isAnswer && 'border-border opacity-50',
                     )}
                   >
@@ -164,12 +161,12 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
                   className={cn(
                     'rounded-lg border px-4 py-3 text-sm leading-relaxed',
                     correct
-                      ? 'border-accent/40 bg-accent/5 text-secondary-foreground'
-                      : 'border-destructive/40 bg-destructive/5 text-secondary-foreground',
+                      ? 'border-success/40 bg-success/5 text-secondary-foreground'
+                      : 'border-danger/40 bg-danger/5 text-secondary-foreground',
                   )}
                   aria-live="polite"
                 >
-                  <strong className={correct ? 'text-accent' : 'text-destructive'}>
+                  <strong className={correct ? 'text-success' : 'text-danger'}>
                     {correct ? 'Correct. ' : 'Not quite. '}
                   </strong>
                   {q.explanation}

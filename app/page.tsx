@@ -67,7 +67,7 @@ export default function HomePage() {
 
         <Link
           href={lessonPath(first.slug, ready[0].slug)}
-          className="inline-flex items-center gap-2 rounded-lg bg-accent px-6 py-3 font-mono text-sm font-semibold text-accent-foreground shadow-lg shadow-accent/20 transition-all hover:-translate-y-0.5 hover:shadow-accent/40"
+          className="inline-flex items-center gap-2 rounded-lg bg-accent px-6 py-3 font-mono text-sm font-semibold text-accent-foreground transition-all hover:-translate-y-0.5 hover:bg-accent/90"
         >
           Start with the OSI model
           <ArrowRight className="size-4" />

@@ -14,7 +14,7 @@ export type HeaderField = {
 const toneClasses: Record<NonNullable<HeaderField['tone']>, string> = {
   default: 'bg-muted/60 hover:bg-muted',
   accent: 'bg-accent/15 text-accent hover:bg-accent/25',
-  highlight: 'bg-sky-500/15 text-sky-300 hover:bg-sky-500/25',
+  highlight: 'bg-info/15 text-info hover:bg-info/25',
 };
 
 export function HeaderDiagram({

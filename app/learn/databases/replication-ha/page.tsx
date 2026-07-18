@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -66,7 +67,8 @@ export default function ReplicationHaPage() {
           <em>hot standby</em>.
         </p>
         <p>The whole setup fits in a compact recipe:</p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- PRIMARY postgresql.conf
+        <CodeBlock
+          code={`-- PRIMARY postgresql.conf
 wal_level = replica          -- 'minimal' doesn't produce enough WAL
 max_wal_senders = 10         -- replicas + 2 for pg_basebackup
 wal_keep_size = 1024         -- MB of WAL kept for lagging replicas
@@ -82,7 +84,10 @@ pg_basebackup -h 10.0.0.10 -U replicator -D /var/lib/postgresql/16/main -P -Xs -
 # -R created two things:
 #   standby.signal            -> "start as a replica, not a primary"
 #   postgresql.auto.conf      -> primary_conninfo = 'host=10.0.0.10 user=replicator ...
-#                                                    application_name=replica1'`}</pre>
+#                                                    application_name=replica1'`}
+          language="bash"
+          className="mt-3"
+        />
         <p>
           Start the replica and check <code>pg_stat_replication</code> on the primary — a row with{' '}
           <code>state = &apos;streaming&apos;</code> means it&apos;s live.
@@ -151,11 +156,15 @@ pg_basebackup -h 10.0.0.10 -U replicator -D /var/lib/postgresql/16/main -P -Xs -
           files). <strong>replay_lag is the one users feel</strong> — it&apos;s how stale a query on
           the replica is.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- On the PRIMARY: one row per connected replica
+        <CodeBlock
+          code={`-- On the PRIMARY: one row per connected replica
 SELECT application_name, state, sync_state,
        write_lag, flush_lag, replay_lag,
        pg_size_pretty(pg_wal_lsn_diff(sent_lsn, replay_lsn)) AS bytes_behind
-FROM pg_stat_replication;`}</pre>
+FROM pg_stat_replication;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Measure lag in <strong>both seconds and bytes</strong>. A replica 500ms behind might be
           10&nbsp;MB or 10&nbsp;GB of WAL behind depending on write rate — and a replica 10&nbsp;GB
@@ -191,11 +200,15 @@ FROM pg_stat_replication;`}</pre>
           replica ACK. The whole application froze while the database was perfectly healthy. The fix
           is quorum syntax:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# Any one of the two must ACK — one replica down no longer blocks writes
+        <CodeBlock
+          code={`# Any one of the two must ACK — one replica down no longer blocks writes
 synchronous_standby_names = 'ANY 1 (replica1, replica2)'
 
 # FIRST: replica1 is the preferred sync standby; replica2 takes over if it's gone
-synchronous_standby_names = 'FIRST 1 (replica1, replica2)'`}</pre>
+synchronous_standby_names = 'FIRST 1 (replica1, replica2)'`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           Never run a single sync replica with no fallback unless a frozen primary is genuinely
           preferable to potential data loss — for most systems it isn&apos;t.
@@ -246,7 +259,8 @@ synchronous_standby_names = 'FIRST 1 (replica1, replica2)'`}</pre>
           and Postgres crashed, unable to write WAL. A dead slot is a slow-motion outage with a
           weeks-long fuse.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- Monitor: how much WAL is each slot forcing us to keep?
+        <CodeBlock
+          code={`-- Monitor: how much WAL is each slot forcing us to keep?
 SELECT slot_name, active,
        pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) AS retained
 FROM pg_replication_slots
@@ -256,7 +270,10 @@ ORDER BY pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn) DESC;
 SELECT pg_drop_replication_slot('dead_replica_slot');
 
 -- Seatbelt (Postgres 13+): cap what any slot can retain
-max_slot_wal_keep_size = 10GB   -- overflowing slots are invalidated, disk survives`}</pre>
+max_slot_wal_keep_size = 10GB   -- overflowing slots are invalidated, disk survives`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Alert when an inactive slot retains more than a few GB. Patroni manages slot lifecycle
           automatically — one of several reasons it exists.

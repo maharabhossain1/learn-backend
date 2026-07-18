@@ -10,7 +10,16 @@ export type SequenceStep = {
   from: 'left' | 'right';
   label: string;
   detail: string;
-  tone?: 'default' | 'accent' | 'warn';
+  /**
+   * default — plain, unremarkable step.
+   * accent (or unset) — the critical-path step; colored by direction (see
+   *   resolveTone) so a request leg and its response leg read as visually
+   *   distinct, not one flat blue diagram.
+   * warn — worth noticing, not necessarily bad (amber).
+   * danger — an actual failure/crash/error event (red).
+   * aside — a parenthetical, not part of the critical path (dashed, no fill).
+   */
+  tone?: 'default' | 'accent' | 'warn' | 'danger' | 'aside';
 };
 
 type Props = {
@@ -21,10 +30,65 @@ type Props = {
   autoPlayMs?: number;
 };
 
-const toneClasses: Record<NonNullable<SequenceStep['tone']>, string> = {
-  default: 'border-secondary bg-secondary/40 text-foreground',
-  accent: 'border-accent/60 bg-accent/10 text-accent',
-  warn: 'border-destructive/60 bg-destructive/10 text-destructive',
+type ResolvedTone = 'default' | 'left' | 'right' | 'warn' | 'danger' | 'aside';
+
+/**
+ * 'accent'/unset resolves by direction (left = request, right = response) so
+ * request/response legs get distinct colors automatically, without every
+ * lesson page having to hand-tag each step.
+ */
+function resolveTone(step: SequenceStep): ResolvedTone {
+  if (
+    step.tone === 'default' ||
+    step.tone === 'warn' ||
+    step.tone === 'danger' ||
+    step.tone === 'aside'
+  ) {
+    return step.tone;
+  }
+  return step.from === 'left' ? 'left' : 'right';
+}
+
+const toneStyles: Record<
+  ResolvedTone,
+  { chip: string; line: string; arrow: string; glow: string }
+> = {
+  default: {
+    chip: 'border-secondary bg-secondary/40 text-foreground',
+    line: 'bg-muted-foreground',
+    arrow: 'text-muted-foreground',
+    glow: '',
+  },
+  left: {
+    chip: 'border-accent/60 bg-accent/10 text-accent',
+    line: 'bg-accent',
+    arrow: 'text-accent',
+    glow: 'shadow-[0_0_16px_-4px] shadow-accent/40',
+  },
+  right: {
+    chip: 'border-flow-active/60 bg-flow-active/10 text-flow-active',
+    line: 'bg-flow-active',
+    arrow: 'text-flow-active',
+    glow: 'shadow-[0_0_16px_-4px] shadow-flow-active/40',
+  },
+  warn: {
+    chip: 'border-warning/60 bg-warning/10 text-warning',
+    line: 'bg-warning',
+    arrow: 'text-warning',
+    glow: 'shadow-[0_0_16px_-4px] shadow-warning/40',
+  },
+  danger: {
+    chip: 'border-danger/60 bg-danger/10 text-danger',
+    line: 'bg-danger',
+    arrow: 'text-danger',
+    glow: 'shadow-[0_0_16px_-4px] shadow-danger/40',
+  },
+  aside: {
+    chip: 'border-dashed border-border bg-transparent text-muted-foreground',
+    line: 'bg-border',
+    arrow: 'text-muted-foreground',
+    glow: '',
+  },
 };
 
 export function SequencePlayer({ title, leftActor, rightActor, steps, autoPlayMs = 1400 }: Props) {
@@ -90,6 +154,7 @@ export function SequencePlayer({ title, leftActor, rightActor, steps, autoPlayMs
               {steps.slice(0, current).map((step, i) => {
                 const isActive = i === current - 1;
                 const fromLeft = step.from === 'left';
+                const style = toneStyles[resolveTone(step)];
                 return (
                   <motion.li
                     key={`${i}-${step.label}`}
@@ -107,15 +172,15 @@ export function SequencePlayer({ title, leftActor, rightActor, steps, autoPlayMs
                       <div
                         className={cn(
                           'h-px flex-1 transition-colors',
-                          isActive ? 'bg-accent' : 'bg-border',
+                          isActive ? style.line : 'bg-border',
                         )}
                         aria-hidden
                       />
                       <span
                         className={cn(
                           'rounded-md border px-3 py-1.5 font-mono text-xs whitespace-nowrap transition-all',
-                          toneClasses[step.tone ?? 'default'],
-                          isActive && 'shadow-[0_0_16px_-4px] shadow-accent/40',
+                          style.chip,
+                          isActive && style.glow,
                         )}
                       >
                         {step.label}
@@ -123,14 +188,14 @@ export function SequencePlayer({ title, leftActor, rightActor, steps, autoPlayMs
                       <div
                         className={cn(
                           'h-px flex-1 transition-colors',
-                          isActive ? 'bg-accent' : 'bg-border',
+                          isActive ? style.line : 'bg-border',
                         )}
                         aria-hidden
                       />
                       <span
                         className={cn(
                           'text-xs transition-colors',
-                          isActive ? 'text-accent' : 'text-muted-foreground',
+                          isActive ? style.arrow : 'text-muted-foreground',
                           fromLeft ? '' : 'rotate-180',
                         )}
                         aria-hidden

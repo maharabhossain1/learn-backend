@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Network } from 'lucide-react';
+import { ChevronRight, Network, Table2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -20,15 +20,23 @@ export function SchemaReferencePanel({
   schema,
 }: SchemaReferencePanelProps) {
   const [showErd, setShowErd] = useState(false);
+  const columnCount = schema?.tables.reduce((sum, table) => sum + table.columns.length, 0) ?? 0;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+    <div className="flex min-h-0 flex-col gap-3 rounded-xl border border-border bg-card p-4">
       <div className="flex items-center justify-between gap-2">
         <div>
           <span className="font-mono text-xs font-semibold tracking-wide text-muted-foreground uppercase">
             Schema
           </span>
-          <p className="text-sm font-medium">{domainName}</p>
+          <p className="text-sm font-medium">
+            {domainName}
+            {schema !== null && (
+              <span className="ml-2 font-mono text-xs font-normal text-muted-foreground">
+                {schema.tables.length} tables · {columnCount} columns
+              </span>
+            )}
+          </p>
         </div>
         <Button type="button" variant="outline" size="sm" onClick={() => setShowErd(true)}>
           <Network className="size-3.5" aria-hidden />
@@ -39,7 +47,7 @@ export function SchemaReferencePanel({
       {schema === null ? (
         <p className="text-sm text-muted-foreground">Schema reference is unavailable right now.</p>
       ) : (
-        <div className="thin-scrollbar flex max-h-[38vh] flex-col gap-1 overflow-y-auto pr-1 lg:max-h-[calc(100dvh-22rem)]">
+        <div className="thin-scrollbar flex max-h-[55vh] flex-col gap-1 overflow-y-auto pr-1 lg:max-h-[calc(100dvh-15rem)]">
           {schema.tables.map(table => {
             const fkColumns = new Set(table.foreign_keys.map(fk => fk.column));
             return (
@@ -50,6 +58,7 @@ export function SchemaReferencePanel({
                       className="size-3 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
                       aria-hidden
                     />
+                    <Table2 className="size-3 shrink-0 text-muted-foreground" aria-hidden />
                     {table.name}
                   </span>
                   <span className="text-muted-foreground">{table.columns.length}</span>

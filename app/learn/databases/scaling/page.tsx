@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -147,7 +148,8 @@ export default function ScalingPage() {
           <strong>tune postgresql.conf</strong> — the defaults are laughably conservative, sized for
           a 2005 laptop:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# postgresql.conf — the knobs that matter
+        <CodeBlock
+          code={`# postgresql.conf — the knobs that matter
 
 # Memory
 shared_buffers = 8GB              # ~25% of RAM (default: 128MB!)
@@ -164,7 +166,10 @@ random_page_cost = 1.1            # default 4.0 assumes spinning disks; SSDs are
 effective_io_concurrency = 200    # SSD
 
 # Find your slow queries
-log_min_duration_statement = 1000 # log everything over 1s`}</pre>
+log_min_duration_statement = 1000 # log everything over 1s`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           Vertical scaling (more RAM, faster SSDs) belongs on this rung too: it&apos;s often cheaper
           than engineering time, and a single well-tuned box goes much further than people expect.
@@ -203,7 +208,8 @@ log_min_duration_statement = 1000 # log everything over 1s`}</pre>
           table). Postgres supports three schemes. <strong>RANGE</strong> — the workhorse for
           time-series:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- Parent: a pure logical container, holds no rows itself
+        <CodeBlock
+          code={`-- Parent: a pure logical container, holds no rows itself
 CREATE TABLE events (
     id          bigserial,
     created_at  timestamptz NOT NULL,
@@ -223,7 +229,10 @@ CREATE TABLE events_default PARTITION OF events DEFAULT;
 
 -- Inserts route to the right child automatically:
 INSERT INTO events (created_at, user_id, event_type)
-VALUES ('2026-01-15 10:30:00+00', 42, 'page_view');  -- lands in events_2026_01`}</pre>
+VALUES ('2026-01-15 10:30:00+00', 42, 'page_view');  -- lands in events_2026_01`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>LIST</strong> partitions on low-cardinality categories (
           <code>PARTITION BY LIST (region)</code> with children{' '}
@@ -245,14 +254,18 @@ VALUES ('2026-01-15 10:30:00+00', 42, 'page_view');  -- lands in events_2026_01`
           <code>date_trunc(&apos;month&apos;, created_at) = ...</code> — and the planner can&apos;t
           invert it, so it scans every partition. Always verify with EXPLAIN:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`EXPLAIN (ANALYZE, BUFFERS)
+        <CodeBlock
+          code={`EXPLAIN (ANALYZE, BUFFERS)
 SELECT count(*) FROM events
 WHERE created_at >= '2026-01-01' AND created_at < '2026-02-01';
 
 --  Aggregate
 --    ->  Seq Scan on events_2026_01 events   <- ONLY this child appears.
 --        Filter: ...
--- events_2026_02 and events_default were pruned at plan time.`}</pre>
+-- events_2026_02 and events_default were pruned at plan time.`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Pruning is static (plan time) for literals and dynamic (execution time, PG11+) for
           prepared-statement parameters. If EXPLAIN shows every child partition being scanned,
@@ -274,7 +287,8 @@ WHERE created_at >= '2026-01-01' AND created_at < '2026-02-01';
           non-key column, partitioning by that column&apos;s hash — or not partitioning — is the
           honest answer. Archival is where partitioning shines operationally:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- Retire an old month: detach (PG14+ CONCURRENTLY avoids the heavy lock),
+        <CodeBlock
+          code={`-- Retire an old month: detach (PG14+ CONCURRENTLY avoids the heavy lock),
 -- archive the standalone table, drop it. No DELETE, no bloat, milliseconds.
 ALTER TABLE events DETACH PARTITION events_2024_01 CONCURRENTLY;
 \\COPY events_2024_01 TO '/archive/events_2024_01.csv' CSV HEADER;
@@ -282,7 +296,10 @@ DROP TABLE events_2024_01;
 
 -- Next month, ahead of time (or let pg_partman do it):
 CREATE TABLE events_2026_03 PARTITION OF events
-    FOR VALUES FROM ('2026-03-01') TO ('2026-04-01');`}</pre>
+    FOR VALUES FROM ('2026-03-01') TO ('2026-04-01');`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>When is it worth it?</strong> Roughly: 100M+ rows, or any append-mostly
           time-series where old data expires. Below that, you pay the costs — more relations for the
@@ -331,7 +348,8 @@ CREATE TABLE events_2026_03 PARTITION OF events
           all writes; replicas serve SELECTs. This fits most web workloads, which are 90%+ reads. In
           Django it&apos;s two entries in <code>DATABASES</code> plus a router:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# settings.py
+        <CodeBlock
+          code={`# settings.py
 DATABASES = {
     'default': {  # primary — all writes
         'ENGINE': 'django.db.backends.postgresql',
@@ -358,7 +376,10 @@ class PrimaryReplicaRouter:
         return True  # both DBs hold the same data
 
 # Or route explicitly per query:
-User.objects.using('replica').filter(is_active=True)`}</pre>
+User.objects.using('replica').filter(is_active=True)`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           The caveat that defines this strategy: <strong>replication lag</strong>. Replication is
           asynchronous, so a replica is always some milliseconds (sometimes seconds) behind. A user

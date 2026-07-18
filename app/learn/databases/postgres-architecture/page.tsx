@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -36,7 +37,8 @@ export default function PostgresArchitecturePage() {
           it.
         </p>
         <p>You can watch the whole family from the shell:</p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`$ ps aux | grep postgres
+        <CodeBlock
+          code={`$ ps aux | grep postgres
 postgres  1234  postgres -D /var/lib/postgresql/16/main   ← postmaster
 postgres  1235  postgres: checkpointer
 postgres  1236  postgres: background writer
@@ -44,7 +46,10 @@ postgres  1237  postgres: walwriter
 postgres  1238  postgres: autovacuum launcher
 postgres  1239  postgres: stats collector
 postgres  1350  postgres: app_user mydb 10.0.0.5(52341) idle    ← a backend
-postgres  1351  postgres: app_user mydb 10.0.0.5(52342) SELECT  ← a backend, working`}</pre>
+postgres  1351  postgres: app_user mydb 10.0.0.5(52342) SELECT  ← a backend, working`}
+          language="bash"
+          className="mt-3"
+        />
         <p>
           Every line after the launchers is one client connection — and the process title even shows
           what it&apos;s doing right now. This is the single best free observability trick in
@@ -154,12 +159,16 @@ postgres  1351  postgres: app_user mydb 10.0.0.5(52342) SELECT  ← a backend, w
           web app holds them open between requests. You&apos;re paying full process cost for
           connections doing nothing. Check yours right now:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT count(*) AS total,
+        <CodeBlock
+          code={`SELECT count(*) AS total,
        count(*) FILTER (WHERE state = 'idle') AS idle,
        count(*) FILTER (WHERE state = 'active') AS active,
        count(*) FILTER (WHERE state = 'idle in transaction') AS idle_in_txn
 FROM pg_stat_activity
-WHERE pid != pg_backend_pid();`}</pre>
+WHERE pid != pg_backend_pid();`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           In a typical web app, idle dwarfs active by 10:1 or more — which is exactly the problem
           pooling solves.
@@ -178,11 +187,15 @@ WHERE pid != pg_backend_pid();`}</pre>
           <strong>Statement mode</strong>: returned after every statement — too restrictive for real
           apps.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`; pgbouncer.ini
+        <CodeBlock
+          code={`; pgbouncer.ini
 [pgbouncer]
 pool_mode = transaction
 max_client_conn = 1000     ; app-facing connections
-default_pool_size = 20     ; real Postgres backends`}</pre>
+default_pool_size = 20     ; real Postgres backends`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           Django&apos;s <code>CONN_MAX_AGE</code> is the app-side half of the story: with the
           default <code>0</code>, Django opens and closes a Postgres connection <em>per request</em>{' '}
@@ -277,7 +290,8 @@ default_pool_size = 20     ; real Postgres backends`}</pre>
           Each tuple carries its own 23-byte header (<code>xmin</code>, <code>xmax</code>, flags)
           before any of your column data — the raw material of MVCC, next lesson.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`┌────────────────────────────┐  8192 bytes
+        <CodeBlock
+          code={`┌────────────────────────────┐  8192 bytes
 │ Page header (24B, pd_lsn…) │
 │ Item pointers ↓ (4B each)  │
 │                            │
@@ -285,7 +299,10 @@ default_pool_size = 20     ; real Postgres backends`}</pre>
 │                            │
 │ Tuples ↑ (23B header + data)│
 │ Special area (indexes only)│
-└────────────────────────────┘`}</pre>
+└────────────────────────────┘`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           A row can&apos;t span pages — so what about a 2&nbsp;MB JSON blob? <strong>TOAST</strong>{' '}
           (The Oversized-Attribute Storage Technique). Values over ~2&nbsp;KB get compressed (pglz

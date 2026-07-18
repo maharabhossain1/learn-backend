@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -92,7 +93,7 @@ export default function SqlVsNosqlPage() {
             label: 'PARTITION — transatlantic link drops',
             detail:
               'A router failure severs A from B. Both nodes are healthy and reachable by their local users — they just cannot see each other. This is the moment CAP is about.',
-            tone: 'warn',
+            tone: 'danger',
           },
           {
             from: 'left',
@@ -253,7 +254,8 @@ export default function SqlVsNosqlPage() {
           <strong>polyglot persistence</strong> — each workload on the store shaped like it. Not a
           compromise; the actual end state:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# One backend, four stores — each doing the one thing it's best at
+        <CodeBlock
+          code={`# One backend, four stores — each doing the one thing it's best at
 
 Orders, payments, users     →  PostgreSQL     # ACID, joins, constraints
 Session cache, rate limits  →  Redis          # TTL keys, sub-ms reads
@@ -261,7 +263,10 @@ Activity events, analytics  →  MongoDB        # high write volume, flexible sh
 Full-text product search    →  Elasticsearch  # relevance ranking, facets
 
 # The pattern: the relational core holds the money and the truth;
-# specialized stores absorb the workloads that would hurt it.`}</pre>
+# specialized stores absorb the workloads that would hurt it.`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           The skill this lesson is really teaching is not &quot;SQL or NoSQL&quot; — it&apos;s{' '}
           <strong>decomposing a system into workloads</strong> and matching each to a store. The
@@ -303,7 +308,8 @@ Full-text product search    →  Elasticsearch  # relevance ranking, facets
           <strong>polymorphic documents</strong> — shared base fields, type-specific fields nested,
           availability and translations embedded right in the document:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// One self-contained document — rendering a card is one read, zero joins
+        <CodeBlock
+          code={`// One self-contained document — rendering a card is one read, zero joins
 {
   _id: "tt1234567",
   type: "movie",                    // or "episode", "short", "documentary"
@@ -319,7 +325,10 @@ Full-text product search    →  Elasticsearch  # relevance ranking, facets
     es: { title: "...", description: "..." },
     de: { title: "...", description: "..." }
   }
-}`}</pre>
+}`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           The read path collapses to <code>find_one</code> by <code>_id</code>. This works because
           the workload is read-dominated and the embedded data is <em>bounded</em> — a title has
@@ -369,7 +378,8 @@ Full-text product search    →  Elasticsearch  # relevance ranking, facets
           pivot, defeats the type system, and is notoriously slow at scale.{' '}
           <strong>What they chose</strong>: documents, where a task carries its own field bag:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`{
+        <CodeBlock
+          code={`{
   _id: ObjectId("..."),
   workspace_id: "ws_001",
   title: "Implement dark mode",
@@ -390,7 +400,10 @@ Full-text product search    →  Elasticsearch  # relevance ranking, facets
 }
 
 // And it stays queryable — a wildcard index covers every custom subfield:
-db.tasks.createIndex({ "custom_fields.$**": 1 })`}</pre>
+db.tasks.createIndex({ "custom_fields.$**": 1 })`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           <strong>The transferable lesson</strong>: &quot;schema flexibility&quot; isn&apos;t about
           developer laziness — it&apos;s for when the schema is genuinely unknowable at design time
@@ -411,12 +424,16 @@ db.tasks.createIndex({ "custom_fields.$**": 1 })`}</pre>
           multiplying as the app evolved — new slugs, new optional fields, shipped without a single
           migration — and the access pattern is purely document-centric:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// events — append-heavy, flexible shape, aggregated per user
+        <CodeBlock
+          code={`// events — append-heavy, flexible shape, aggregated per user
 { user_id: 1234, slug: "seconds_spent_reading_the_quran",
   value: 300.0, timestamp: 1714000000, timezone: "Asia/Dhaka" }
 
 // streaks — one doc per user, read and rewritten as a unit
-{ user_id: 1234, current_streak: 7, longest_streak: 30 }`}</pre>
+{ user_id: 1234, current_streak: 7, longest_streak: 30 }`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           But notice what the same backend did <em>not</em> move: announcements and admin actions —
           structured, relational, low-volume — stayed in PostgreSQL. That&apos;s polyglot

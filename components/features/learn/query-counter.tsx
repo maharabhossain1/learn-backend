@@ -64,7 +64,7 @@ export function QueryCounter({ title, variants }: Props) {
         <span
           className={cn(
             'font-mono text-xs font-bold tabular-nums',
-            done && (variant.tone === 'bad' ? 'text-destructive' : 'text-accent'),
+            done && (variant.tone === 'bad' ? 'text-danger' : 'text-success'),
             !done && 'text-muted-foreground',
           )}
         >
@@ -114,7 +114,7 @@ export function QueryCounter({ title, variants }: Props) {
                 <span
                   className={cn(
                     i > 0 && variant.tone === 'bad'
-                      ? 'text-destructive/90'
+                      ? 'text-danger/90'
                       : 'text-secondary-foreground',
                   )}
                 >
@@ -142,7 +142,7 @@ export function QueryCounter({ title, variants }: Props) {
               exit={{ opacity: 0 }}
               className={cn(
                 'text-sm leading-relaxed',
-                variant.tone === 'bad' ? 'text-destructive' : 'text-accent',
+                variant.tone === 'bad' ? 'text-danger' : 'text-success',
               )}
               aria-live="polite"
             >

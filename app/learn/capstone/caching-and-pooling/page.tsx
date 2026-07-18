@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -29,7 +30,8 @@ export default function CachingAndPoolingPage() {
           Here is the <code>#incident-launch-day</code> transcript, lightly trimmed. Read it the way
           you&apos;d read it on call — what are the <em>two</em> distinct signals?
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`[09:02] @pm        We're live on the directory front page. Traffic climbing fast.
+        <CodeBlock
+          code={`[09:02] @pm        We're live on the directory front page. Traffic climbing fast.
 [09:11] @oncall    Requests/min up ~40x. Homepage p95 60ms -> 900ms and rising.
 [09:18] @oncall    pg_stat_statements: GET /api/books/{id}/ detail query and the
                    leaderboard aggregate are 78% of total DB time. Same book IDs,
@@ -44,7 +46,10 @@ export default function CachingAndPoolingPage() {
                    max_connections = 100. Every instance the autoscaler adds
                    makes THIS failure worse while trying to fix the other one.
 [09:52] @infra     Capped autoscaler at 8 instances as a tourniquet. Still
-                   throwing FATALs under burst. We need a real fix today.`}</pre>
+                   throwing FATALs under burst. We need a real fix today.`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           Two fires. Fire one: <strong>repeated identical reads</strong> — the database is answering
           the same question thousands of times a minute. Fire two:{' '}
@@ -216,12 +221,16 @@ export default function CachingAndPoolingPage() {
           Fire two is pure arithmetic. Each gunicorn sync worker holds one persistent Django
           connection (<code>CONN_MAX_AGE</code> &gt; 0). Our fleet:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`connections = instances × workers_per_instance × conns_per_worker
+        <CodeBlock
+          code={`connections = instances × workers_per_instance × conns_per_worker
             =    10     ×        12            ×       1
             =   120
 
 max_connections = 100   (and ~3 of those are reserved for superuser)
-120 > 97  →  "FATAL: sorry, too many clients already"`}</pre>
+120 > 97  →  "FATAL: sorry, too many clients already"`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           And the cruel part: those 120 connections are ~95% <strong>idle</strong> at any instant —
           each one a full Postgres OS process burning 5–10MB to do nothing (
@@ -253,7 +262,8 @@ max_connections = 100   (and ~3 of those are reserved for superuser)
           on the same backend as my last one&quot; silently breaks. This is the list going into{' '}
           <code>docs/pgbouncer.md</code>:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`1. Server-side cursors — BROKEN. queryset.iterator() DECLAREs a cursor on
+        <CodeBlock
+          code={`1. Server-side cursors — BROKEN. queryset.iterator() DECLAREs a cursor on
    backend A; the next FETCH may go to backend B, which has never heard of it.
    → ERROR: cursor "_django_curs_..." does not exist
    Fix: DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
@@ -275,7 +285,10 @@ max_connections = 100   (and ~3 of those are reserved for superuser)
    (they only pin a cheap client slot, not a backend), but they're also
    nearly pointless: connecting to PgBouncer costs ~1ms, no fork. We set
    CONN_MAX_AGE = 0 against PgBouncer — simpler, and it sidesteps stale-
-   connection edge cases when PgBouncer restarts.`}</pre>
+   connection edge cases when PgBouncer restarts.`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           The one reassuring guarantee:{' '}
           <strong>inside a transaction you are pinned to one backend.</strong> Everything Django

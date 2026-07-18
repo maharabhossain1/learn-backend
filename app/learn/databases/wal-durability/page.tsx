@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -103,7 +104,7 @@ export default function WalDurabilityPage() {
             label: 'CRASH — power lost',
             detail:
               'The data page never made it to disk; the table file still says status = pending. But the WAL segment has the change. Nothing committed is lost.',
-            tone: 'warn',
+            tone: 'danger',
           },
           {
             from: 'left',
@@ -117,6 +118,7 @@ export default function WalDurabilityPage() {
             label: '(normally) checkpoint flushes dirty pages',
             detail:
               'In the no-crash timeline, the background writer and checkpointer flush dirty pages to the table files minutes later, batched. Your transaction never waits for this.',
+            tone: 'aside',
           },
         ]}
       />
@@ -128,12 +130,16 @@ export default function WalDurabilityPage() {
           WAL position, then records &quot;recovery may start here.&quot; Crash recovery only
           replays WAL written <em>after</em> the last checkpoint.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`checkpoint_timeout = 5min           # max time between checkpoints
+        <CodeBlock
+          code={`checkpoint_timeout = 5min           # max time between checkpoints
 max_wal_size = 1GB                  # also triggers one if WAL grows this large
 checkpoint_completion_target = 0.9  # spread the flush I/O over 90% of the interval
 
 WAL: ──[CP1]──────[CP2]──────[CP3]────✕ crash
-                              └── recovery replays only from CP3`}</pre>
+                              └── recovery replays only from CP3`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           The tension: <strong>frequent checkpoints</strong> mean I/O spikes and the same hot page
           written to disk over and over; <strong>infrequent ones</strong> mean long crash recovery

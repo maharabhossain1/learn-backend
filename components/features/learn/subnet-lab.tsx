@@ -89,7 +89,7 @@ function BinaryRow({
                     ? mismatch
                       ? 'rounded-sm bg-destructive/30 font-bold text-destructive'
                       : 'text-accent'
-                    : 'text-sky-400/80',
+                    : 'text-flow-active/80',
                 )}
               >
                 {bit}
@@ -139,7 +139,7 @@ export function SubnetLab() {
           max={31}
           value={cidr}
           onChange={e => setCidr(Number(e.target.value))}
-          className="w-full cursor-pointer accent-[#22C55E]"
+          className="w-full cursor-pointer accent-accent"
         />
       </div>
 
@@ -155,8 +155,8 @@ export function SubnetLab() {
           </span>
         </div>
         <p className="pt-2 text-xs text-muted-foreground">
-          <span className="text-accent">green</span> = network bits (must match) ·{' '}
-          <span className="text-sky-400">blue</span> = host bits (identify the machine) ·{' '}
+          <span className="text-accent">blue</span> = network bits (must match) ·{' '}
+          <span className="text-flow-active">mint</span> = host bits (identify the machine) ·{' '}
           <span className="text-destructive">red</span> = network bits that differ
         </p>
       </div>
@@ -167,7 +167,7 @@ export function SubnetLab() {
           'mt-4 rounded-lg border px-4 py-3 text-sm',
           sameSubnet
             ? 'border-accent/40 bg-accent/10 text-accent'
-            : 'border-sky-500/40 bg-sky-500/10 text-sky-300',
+            : 'border-flow-active/40 bg-flow-active/10 text-flow-active',
         )}
         aria-live="polite"
       >
@@ -229,7 +229,7 @@ export function SubnetLab() {
           <motion.circle
             key={`${sameSubnet}-${replay}-${cidr}`}
             r="6"
-            className={sameSubnet ? 'fill-[#22C55E]' : 'fill-[#38BDF8]'}
+            className={sameSubnet ? 'fill-accent' : 'fill-flow-active'}
             initial={false}
             animate={
               sameSubnet
@@ -241,9 +241,9 @@ export function SubnetLab() {
 
           {/* Nodes drawn after packet so they sit on top */}
           <g className="text-foreground">
-            <circle cx="80" cy="105" r="18" className="fill-[#272F42] stroke-[#475569]" />
-            <circle cx="300" cy="45" r="18" className="fill-[#272F42] stroke-[#475569]" />
-            <circle cx="520" cy="105" r="18" className="fill-[#272F42] stroke-[#475569]" />
+            <circle cx="80" cy="105" r="18" className="fill-panel stroke-border-strong" />
+            <circle cx="300" cy="45" r="18" className="fill-panel stroke-border-strong" />
+            <circle cx="520" cy="105" r="18" className="fill-panel stroke-border-strong" />
           </g>
         </svg>
 

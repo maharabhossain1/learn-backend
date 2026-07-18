@@ -1,8 +1,8 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, BookOpen } from 'lucide-react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { Badge } from '@/components/ui/badge';
 import {
   ApiRequestError,
   getDomainSchema,
@@ -10,10 +10,26 @@ import {
 } from '@/features/sql-practice-hub/api-client';
 import { QuestionWorkspace } from '@/features/sql-practice-hub/components/question-workspace';
 import { SchemaReferencePanel } from '@/features/sql-practice-hub/components/schema-reference-panel';
+import {
+  DIFFICULTY_DOT_CLASS,
+  DIFFICULTY_TEXT_CLASS,
+} from '@/features/sql-practice-hub/difficulty-styles';
+import { getRelatedLessons } from '@/features/sql-practice-hub/topic-lessons';
 import type { DomainSchema } from '@/features/sql-practice-hub/types';
+import { cn } from '@/lib/utils';
 
 interface QuestionPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: QuestionPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const question = await getQuestion(slug);
+    return { title: question.title };
+  } catch {
+    return {};
+  }
 }
 
 export default async function QuestionPage({ params }: QuestionPageProps) {
@@ -34,6 +50,8 @@ export default async function QuestionPage({ params }: QuestionPageProps) {
     schema = null;
   }
 
+  const relatedLessons = getRelatedLessons(question.topics.map(topic => topic.slug));
+
   return (
     <div className="flex flex-col gap-5">
       <Link
@@ -46,17 +64,23 @@ export default async function QuestionPage({ params }: QuestionPageProps) {
 
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
-          <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="capitalize">
+          <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-4">
+            <div className="flex items-center gap-1.5 font-mono text-[11px] tracking-wide uppercase">
+              <span
+                className={cn(
+                  'size-1.5 shrink-0 rounded-full',
+                  DIFFICULTY_DOT_CLASS[question.difficulty],
+                )}
+                aria-hidden
+              />
+              <span className={cn('capitalize', DIFFICULTY_TEXT_CLASS[question.difficulty])}>
                 {question.difficulty}
-              </Badge>
-              <span className="font-mono text-xs text-muted-foreground">
-                {question.domain.name}
               </span>
+              <span className="text-muted-foreground/50">·</span>
+              <span className="min-w-0 truncate text-muted-foreground">{question.domain.name}</span>
             </div>
-            <h1 className="text-xl font-semibold">{question.title}</h1>
-            <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
+            <h1 className="sr-only">{question.title}</h1>
+            <p className="text-[15px] leading-relaxed whitespace-pre-wrap text-foreground">
               {question.prompt}
             </p>
             {question.hints.length > 0 && (
@@ -73,6 +97,27 @@ export default async function QuestionPage({ params }: QuestionPageProps) {
                 </ul>
               </details>
             )}
+
+            {relatedLessons.length > 0 && (
+              <div className="flex flex-col gap-1.5 border-t border-border/60 pt-2.5">
+                <span className="font-mono text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+                  Need a refresher?
+                </span>
+                <ul className="flex flex-wrap gap-2">
+                  {relatedLessons.map(lesson => (
+                    <li key={lesson.href}>
+                      <Link
+                        href={lesson.href}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"
+                      >
+                        <BookOpen className="size-3 shrink-0" aria-hidden />
+                        {lesson.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           <SchemaReferencePanel
@@ -82,7 +127,12 @@ export default async function QuestionPage({ params }: QuestionPageProps) {
           />
         </aside>
 
-        <QuestionWorkspace questionId={question.id} questionSlug={question.slug} />
+        <QuestionWorkspace
+          questionId={question.id}
+          questionSlug={question.slug}
+          language={question.language}
+          schema={schema}
+        />
       </div>
     </div>
   );

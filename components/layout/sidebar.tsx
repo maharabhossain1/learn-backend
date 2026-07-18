@@ -96,7 +96,7 @@ export function Sidebar() {
                   {/* progress bar — quiz passes, not visits */}
                   <span className="block h-0.5 w-24 overflow-hidden rounded-full bg-border">
                     <span
-                      className="block h-full rounded-full bg-accent transition-[width] duration-500"
+                      className="block h-full rounded-full bg-success transition-[width] duration-500"
                       style={{ width: `${Math.round(ratio * 100)}%` }}
                     />
                   </span>

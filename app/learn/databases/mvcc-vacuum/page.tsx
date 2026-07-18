@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -43,11 +44,15 @@ export default function MvccVacuumPage() {
           Every row carries hidden system columns that <code>SELECT *</code> never shows — but you
           can ask for them by name:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT xmin, xmax, ctid, * FROM orders WHERE id = 42;
+        <CodeBlock
+          code={`SELECT xmin, xmax, ctid, * FROM orders WHERE id = 42;
 
 -- xmin: transaction ID that CREATED this row version
 -- xmax: transaction ID that DELETED or REPLACED it (0 = still current)
--- ctid: physical location — (page_number, tuple_offset)`}</pre>
+-- ctid: physical location — (page_number, tuple_offset)`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           These two numbers define everything. An <strong>INSERT</strong> writes a tuple with{' '}
           <code>xmin</code> = my transaction ID, <code>xmax</code> = 0. An <strong>UPDATE</strong>{' '}
@@ -159,10 +164,14 @@ export default function MvccVacuumPage() {
           session deleted five seconds ago is still perfectly visible to you if your snapshot
           predates the delete.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT txid_current();            -- my transaction ID
+        <CodeBlock
+          code={`SELECT txid_current();            -- my transaction ID
 SELECT txid_current_snapshot();   -- xmin:xmax:in-progress-list
 -- e.g. 1001:1005:1002,1004
--- txns < 1001 all finished · >= 1005 not started · 1002,1004 running`}</pre>
+-- txns < 1001 all finished · >= 1005 not started · 1002,1004 running`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           One optimization worth knowing by name: a <strong>HOT update</strong> (Heap-Only Tuple).
           When an UPDATE changes no indexed column and the new version fits on the same page,
@@ -183,11 +192,15 @@ SELECT txid_current_snapshot();   -- xmin:xmax:in-progress-list
           pages fill with entries for vacuumed rows and the index grows past its optimal size. Watch
           the accumulation live:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT relname, n_live_tup, n_dead_tup,
+        <CodeBlock
+          code={`SELECT relname, n_live_tup, n_dead_tup,
        round(100.0 * n_dead_tup / NULLIF(n_live_tup + n_dead_tup, 0), 1) AS dead_pct,
        last_autovacuum
 FROM pg_stat_user_tables
-ORDER BY n_dead_tup DESC LIMIT 20;`}</pre>
+ORDER BY n_dead_tup DESC LIMIT 20;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           For an exact (not estimated) picture, the <code>pgstattuple</code> extension scans the
           table and reports dead-tuple bytes and free space precisely.
@@ -254,9 +267,13 @@ ORDER BY n_dead_tup DESC LIMIT 20;`}</pre>
           You almost never run VACUUM by hand — the <strong>autovacuum launcher</strong> wakes every{' '}
           <code>autovacuum_naptime</code> (1 min) and vacuums a table when:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`dead_tuples > autovacuum_vacuum_threshold        -- default 50
+        <CodeBlock
+          code={`dead_tuples > autovacuum_vacuum_threshold        -- default 50
             + autovacuum_vacuum_scale_factor      -- default 0.2 (20%!)
-            * table_rows`}</pre>
+            * table_rows`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           Read that default again: for a 10-million-row table, autovacuum waits for{' '}
           <strong>two million dead tuples</strong> before doing anything. Big tables need per-table
@@ -316,11 +333,15 @@ ORDER BY n_dead_tup DESC LIMIT 20;`}</pre>
           pinned xmin horizon or a disabled autovacuum blocks freezing too, and the clock keeps
           ticking on every write in the cluster. Monitor it:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT datname,
+        <CodeBlock
+          code={`SELECT datname,
        age(datfrozenxid) AS xid_age,
        round(100.0 * age(datfrozenxid) / 2000000000, 2) AS pct_toward_shutdown
 FROM pg_database
-ORDER BY age(datfrozenxid) DESC;`}</pre>
+ORDER BY age(datfrozenxid) DESC;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Production rule: <strong>alert when age(datfrozenxid) crosses 500M</strong>. At 500M you
           have plenty of runway to find what&apos;s blocking freezing; at 1.8B you are in an

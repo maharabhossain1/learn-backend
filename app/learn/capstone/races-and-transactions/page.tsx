@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -103,7 +104,8 @@ export default function RacesAndTransactionsPage() {
           <code>threading</code> against the running dev server (a locustfile works too, but this
           needs zero extra dependencies):
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# scripts/hammer_votes.py — run against docker compose's web service
+        <CodeBlock
+          code={`# scripts/hammer_votes.py — run against docker compose's web service
 import threading
 import requests
 
@@ -125,7 +127,10 @@ threads = [threading.Thread(target=vote_unvote, args=(t,)) for t in TOKENS]
 # and review_votes MUST have 0 rows for this review. Check both:
 #   docker compose exec db psql -U maktabah -c \\
 #     "SELECT vote_count, (SELECT count(*) FROM review_votes
-#       WHERE review_id = 1) AS actual FROM reviews WHERE id = 1;"`}</pre>
+#       WHERE review_id = 1) AS actual FROM reviews WHERE id = 1;"`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           Run this against the current view — the one that does{' '}
           <code>review.vote_count += 1; review.save()</code> — and the counter lands on some random

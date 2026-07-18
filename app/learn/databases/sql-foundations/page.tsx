@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -30,7 +31,8 @@ export default function SqlFoundationsPage() {
           order. This single fact explains half the &quot;why doesn&apos;t this work&quot; moments
           in SQL:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- Written order:          -- Logical execution order:
+        <CodeBlock
+          code={`-- Written order:          -- Logical execution order:
 SELECT category, AVG(price)   -- 5. pick & compute columns
 FROM products                 -- 1. get the table
 JOIN ...                      -- 2. combine rows
@@ -38,7 +40,10 @@ WHERE price > 10              -- 3. filter individual rows
 GROUP BY category             -- 4. collapse into groups
 HAVING AVG(price) > 100       -- 4b. filter the groups
 ORDER BY 2 DESC               -- 6. sort the result
-LIMIT 5;                      -- 7. cut it off`}</pre>
+LIMIT 5;                      -- 7. cut it off`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Consequences you&apos;ll hit immediately: a column alias defined in SELECT (step 5){' '}
           <strong>does not exist yet</strong> in WHERE (step 3) — <code>WHERE total &gt; 100</code>{' '}
@@ -147,10 +152,14 @@ LIMIT 5;                      -- 7. cut it off`}</pre>
           <strong>The anti-join</strong> — &quot;which customers have <em>never</em> ordered?&quot;
           — is a LEFT JOIN where you keep only the failures:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT c.*
+        <CodeBlock
+          code={`SELECT c.*
 FROM customers c
 LEFT JOIN orders o ON o.customer_id = c.id
-WHERE o.id IS NULL;   -- unmatched left rows have NULL right columns`}</pre>
+WHERE o.id IS NULL;   -- unmatched left rows have NULL right columns`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>The LEFT-JOIN-that-silently-became-INNER trap</strong>: put a filter on the right
           table in WHERE and you destroy the LEFT JOIN, because unmatched rows have{' '}
@@ -158,12 +167,16 @@ WHERE o.id IS NULL;   -- unmatched left rows have NULL right columns`}</pre>
           Customers with zero orders vanish from your &quot;all customers&quot; report. The fix is
           moving the condition into the join itself:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- broken: drops customers with no orders at all
+        <CodeBlock
+          code={`-- broken: drops customers with no orders at all
 LEFT JOIN orders o ON o.customer_id = c.id
 WHERE o.total > 100
 
 -- correct: filter is part of the match condition
-LEFT JOIN orders o ON o.customer_id = c.id AND o.total > 100`}</pre>
+LEFT JOIN orders o ON o.customer_id = c.id AND o.total > 100`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Also know that one order with three line items joins into <strong>three rows</strong> —
           joins multiply. Sum an order total after joining its items and you&apos;ll triple-count
@@ -206,7 +219,8 @@ LEFT JOIN orders o ON o.customer_id = c.id AND o.total > 100`}</pre>
           pattern worth memorizing is <strong>conditional aggregation</strong> — one pass over the
           table, many counters, instead of five separate queries:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT
+        <CodeBlock
+          code={`SELECT
   category,
   COUNT(*)                                    AS total,
   COUNT(CASE WHEN price < 100 THEN 1 END)     AS budget,
@@ -214,7 +228,10 @@ LEFT JOIN orders o ON o.customer_id = c.id AND o.total > 100`}</pre>
 FROM products
 GROUP BY category;
 -- works because CASE without ELSE yields NULL,
--- and COUNT(col) skips NULLs — the gotcha, used as a tool`}</pre>
+-- and COUNT(col) skips NULLs — the gotcha, used as a tool`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           This is how you build a pivot-style dashboard query, and it&apos;s the first time
           NULL-skipping behavior works <em>for</em> you instead of against you.
@@ -240,10 +257,14 @@ GROUP BY category;
           unknown?&quot; is unknowable. Your query returns zero rows with no error. Use{' '}
           <code>NOT EXISTS</code> instead — it handles NULLs correctly and usually plans better:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT p.* FROM products p
+        <CodeBlock
+          code={`SELECT p.* FROM products p
 WHERE NOT EXISTS (
   SELECT 1 FROM order_items oi WHERE oi.product_id = p.id
-);`}</pre>
+);`}
+          language="sql"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="CTEs — naming your steps with WITH">
@@ -251,7 +272,8 @@ WHERE NOT EXISTS (
           A Common Table Expression gives a subquery a name, turning a nested one-liner nobody can
           review into a readable pipeline:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`WITH category_stats AS (
+        <CodeBlock
+          code={`WITH category_stats AS (
   SELECT category, COUNT(*) AS n, AVG(price) AS avg_price
   FROM products
   GROUP BY category
@@ -260,7 +282,10 @@ premium AS (
   SELECT category FROM category_stats WHERE avg_price > 100
 )
 SELECT p.* FROM products p
-JOIN premium ON p.category = premium.category;`}</pre>
+JOIN premium ON p.category = premium.category;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Each CTE can reference the ones before it, and the whole thing reads top-to-bottom like
           code. Default to CTEs for anything with more than one derived step — your reviewer (and
@@ -339,11 +364,15 @@ JOIN premium ON p.category = premium.category;`}</pre>
           <strong>ON CONFLICT</strong> is the upsert. &quot;Insert this row; if it already exists,
           update it instead&quot; — atomically, targeting a unique constraint:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`INSERT INTO page_views (page, views) VALUES ('/home', 1)
+        <CodeBlock
+          code={`INSERT INTO page_views (page, views) VALUES ('/home', 1)
 ON CONFLICT (page)
 DO UPDATE SET views = page_views.views + EXCLUDED.views;
 -- EXCLUDED = the row you tried to insert
--- ON CONFLICT DO NOTHING = insert-if-absent`}</pre>
+-- ON CONFLICT DO NOTHING = insert-if-absent`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           This kills the SELECT-then-INSERT-or-UPDATE pattern, which has a race window: two
           concurrent requests both SELECT nothing, both INSERT, one dies on the unique violation.
@@ -388,7 +417,8 @@ DO UPDATE SET views = page_views.views + EXCLUDED.views;
           PARTITION BY says which rows form each group, ORDER BY says how to order rows{' '}
           <em>within</em> the group.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT
+        <CodeBlock
+          code={`SELECT
   customer_id, id, total, created_at,
   ROW_NUMBER() OVER w                    AS order_rank,   -- 1 = latest
   RANK()       OVER w                    AS rank_w_ties,  -- ties share a rank
@@ -398,7 +428,10 @@ FROM orders
 WINDOW w AS (PARTITION BY customer_id ORDER BY created_at DESC);
 -- every order row survives, now annotated with its position
 -- and its neighbor — wrap in a CTE and keep order_rank = 1
--- for "latest order per customer"`}</pre>
+-- for "latest order per customer"`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <code>ROW_NUMBER</code> numbers rows 1, 2, 3 with no ties; <code>RANK</code> lets ties
           share a number (then skips); <code>LAG</code>/<code>LEAD</code> reach into the previous or
@@ -419,14 +452,18 @@ WINDOW w AS (PARTITION BY customer_id ORDER BY created_at DESC);
           spelling: <code>FILTER (WHERE ...)</code> attaches a condition directly to an aggregate.
           One pass over the table, one counter per condition, and it reads like what it means:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT
+        <CodeBlock
+          code={`SELECT
   COUNT(*)                                        AS total_orders,
   COUNT(*) FILTER (WHERE status = 'paid')         AS paid,
   COUNT(*) FILTER (WHERE status = 'pending')      AS pending,
   COUNT(*) FILTER (WHERE status = 'cancelled')    AS cancelled,
   SUM(total) FILTER (WHERE status = 'paid')       AS paid_revenue
 FROM orders;
--- one table scan; the naive version is 5 separate queries`}</pre>
+-- one table scan; the naive version is 5 separate queries`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Compare that to five round trips, or to{' '}
           <code>SUM(CASE WHEN status = &apos;paid&apos; THEN 1 ELSE 0 END)</code> — which works but
@@ -444,40 +481,56 @@ FROM orders;
           <code>DISTINCT ON</code> is the shortest spelling of &quot;one row per customer, the
           newest one&quot;:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT DISTINCT ON (customer_id) *
+        <CodeBlock
+          code={`SELECT DISTINCT ON (customer_id) *
 FROM orders
 ORDER BY customer_id, created_at DESC;
 -- ORDER BY must start with the DISTINCT ON columns;
--- the first row per group (here: newest) wins`}</pre>
+-- the first row per group (here: newest) wins`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>2. Conditional aggregation with FILTER</strong> — the status-dashboard query from
           the previous section; one scan, many counters. <strong>3. Upsert counter</strong> — the
           race-free increment behind view counters, rate limiters, and idempotent webhook handlers:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`INSERT INTO api_calls (api_key, day, count)
+        <CodeBlock
+          code={`INSERT INTO api_calls (api_key, day, count)
 VALUES ('key_123', CURRENT_DATE, 1)
 ON CONFLICT (api_key, day)
 DO UPDATE SET count = api_calls.count + 1
-RETURNING count;`}</pre>
+RETURNING count;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>4. Date bucketing with date_trunc</strong> — every &quot;signups per day&quot;
           chart is a <code>date_trunc</code> plus GROUP BY (add a generate_series spine if
           zero-signup days must appear):
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT date_trunc('day', created_at) AS day, COUNT(*) AS signups
+        <CodeBlock
+          code={`SELECT date_trunc('day', created_at) AS day, COUNT(*) AS signups
 FROM users
 WHERE created_at >= now() - INTERVAL '30 days'
 GROUP BY 1
 ORDER BY 1;
--- swap 'day' for 'week' / 'month' / 'hour' and the chart re-buckets`}</pre>
+-- swap 'day' for 'week' / 'month' / 'hour' and the chart re-buckets`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>5. EXISTS anti-join</strong> — &quot;users with no orders&quot;, the NULL-safe way
           you learned in the subquery section, worth having as muscle memory:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT u.* FROM users u
+        <CodeBlock
+          code={`SELECT u.* FROM users u
 WHERE NOT EXISTS (
   SELECT 1 FROM orders o WHERE o.customer_id = u.id
-);`}</pre>
+);`}
+          language="sql"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <KeyTakeaways

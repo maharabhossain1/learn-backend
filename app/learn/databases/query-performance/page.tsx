@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -54,7 +55,8 @@ export default function QueryPerformancePage() {
           real-shaped plan from a 1M-row orders table, straight after a bulk backfill changed half
           the statuses:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`EXPLAIN (ANALYZE, BUFFERS)
+        <CodeBlock
+          code={`EXPLAIN (ANALYZE, BUFFERS)
 SELECT * FROM orders
 WHERE status = 'refunded' AND created_at > now() - interval '7 days';
 
@@ -64,7 +66,10 @@ Seq Scan on orders  (cost=0.00..25708.00 rows=498200 width=94)
   Rows Removed by Filter: 998782
   Buffers: shared hit=2112 read=11596
 Planning Time: 0.196 ms
-Execution Time: 162.310 ms`}</pre>
+Execution Time: 162.310 ms`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Read it line by line. <code>Seq Scan on orders</code> — the planner chose to read the
           whole table even though an index on <code>status</code> exists.{' '}
@@ -201,7 +206,8 @@ Execution Time: 162.310 ms`}</pre>
           gaps between pages. <strong>Keyset (cursor) pagination</strong> remembers where the last
           page ended and seeks straight there:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- index to support it
+        <CodeBlock
+          code={`-- index to support it
 CREATE INDEX idx_orders_created_id ON orders (created_at DESC, id DESC);
 
 -- first page
@@ -211,7 +217,10 @@ ORDER BY created_at DESC, id DESC LIMIT 20;
 -- next page: cursor = (created_at, id) of the last row you returned
 SELECT id, customer_id, total, created_at FROM orders
 WHERE (created_at, id) < ('2026-06-30 10:30:00+00', 812345)
-ORDER BY created_at DESC, id DESC LIMIT 20;`}</pre>
+ORDER BY created_at DESC, id DESC LIMIT 20;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           The <code>id</code> tiebreaker matters: <code>created_at</code> alone isn&apos;t unique,
           and a non-unique cursor skips or repeats rows that share a timestamp. The trade-off:
@@ -285,10 +294,14 @@ ORDER BY created_at DESC, id DESC LIMIT 20;`}</pre>
           <strong>2. Find the offender with pg_stat_statements.</strong> Never start from the query
           someone <em>suspects</em>; start from what the database measured:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT query, calls, mean_exec_time, total_exec_time, rows, shared_blks_read
+        <CodeBlock
+          code={`SELECT query, calls, mean_exec_time, total_exec_time, rows, shared_blks_read
 FROM pg_stat_statements
 ORDER BY total_exec_time DESC
-LIMIT 10;`}</pre>
+LIMIT 10;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Read <strong>mean and total together</strong>. A 5ms query called 100,000 times an hour
           costs 500 seconds — it beats the 2-second report called twice, even though the report
@@ -335,11 +348,15 @@ LIMIT 10;`}</pre>
           psql prompt, the moment is gone. <strong>auto_explain</strong> fixes this by logging the
           actual plan of any query that exceeds a threshold, as it happens in production:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- postgresql.conf (or ALTER SYSTEM)
+        <CodeBlock
+          code={`-- postgresql.conf (or ALTER SYSTEM)
 shared_preload_libraries = 'auto_explain'
 auto_explain.log_min_duration = '500ms'  -- log plans of anything slower
 auto_explain.log_analyze = on            -- include actual rows/times
-auto_explain.log_buffers = on            -- include buffer counts`}</pre>
+auto_explain.log_buffers = on            -- include buffer counts`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           The caveats: <code>log_analyze</code> makes Postgres collect per-node timing for{' '}
           <em>every</em> query (it can&apos;t know in advance which ones will cross the threshold),

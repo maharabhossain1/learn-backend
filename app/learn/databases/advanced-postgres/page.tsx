@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -37,7 +38,8 @@ export default function AdvancedPostgresPage() {
           supports the rich operators — at the cost of losing key order and being slightly slower to
           write. <strong>Always use JSONB</strong> unless you must preserve the exact input bytes.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`CREATE TABLE products (
+        <CodeBlock
+          code={`CREATE TABLE products (
   id bigserial PRIMARY KEY,
   name text NOT NULL,
   attributes jsonb NOT NULL DEFAULT '{}'
@@ -57,7 +59,10 @@ SELECT name FROM products WHERE attributes ? 'ram';
 -- update one nested field without rewriting the app-side document
 UPDATE products
 SET attributes = jsonb_set(attributes, '{specs,cpu}', '"i9-13900K"')
-WHERE id = 1;`}</pre>
+WHERE id = 1;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           The killer feature is the <strong>GIN index</strong>: one index makes containment and
           key-existence queries fast on <em>any</em> key, without knowing the keys in advance.{' '}
@@ -92,7 +97,8 @@ WHERE id = 1;`}</pre>
           become the lexeme <code>jump</code>, and stop words (&quot;the&quot;, &quot;over&quot;)
           vanish:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT to_tsvector('english', 'The quick brown foxes jumped over the lazy dogs');
+        <CodeBlock
+          code={`SELECT to_tsvector('english', 'The quick brown foxes jumped over the lazy dogs');
 -- 'brown':3 'dog':9 'fox':4 'jump':5 'lazi':8 'quick':2
 
 -- The production pattern (PG12+): generated tsvector column + GIN index.
@@ -110,7 +116,10 @@ FROM   articles,
        websearch_to_tsquery('english', '"full text" search -mysql') AS q
 WHERE  search_vector @@ q
 ORDER BY rank DESC
-LIMIT 10;`}</pre>
+LIMIT 10;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <code>@@</code> is the match operator; <code>ts_rank</code> scores relevance by term
           frequency (weights A&gt;B boost title hits over body hits);{' '}
@@ -131,14 +140,18 @@ LIMIT 10;`}</pre>
           alongside. &quot;Show each order AND what fraction of its customer&apos;s total it
           represents&quot; is impossible with GROUP BY alone and one line with a window:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT id, customer_id, amount,
+        <CodeBlock
+          code={`SELECT id, customer_id, amount,
        amount / SUM(amount) OVER (PARTITION BY customer_id) AS share_of_customer
 FROM   orders;
 -- every order row survives; SUM is computed per-customer and repeated onto each row
 
 -- Anatomy:  fn(...) OVER (PARTITION BY ... ORDER BY ... <frame>)
 -- PARTITION BY: independent groups.  ORDER BY: ordering inside each group.
--- frame: which neighboring rows the function sees (running totals, moving averages).`}</pre>
+-- frame: which neighboring rows the function sees (running totals, moving averages).`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           The ranking trio all order rows within a partition but disagree about ties — and the
           difference is exactly what a &quot;top 10 leaderboard&quot; ticket turns into a bug:
@@ -172,7 +185,8 @@ FROM   orders;
           <strong>LAG/LEAD</strong> reach into neighboring rows — the month-over-month comparison
           every dashboard wants, with zero self-joins:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`WITH monthly AS (
+        <CodeBlock
+          code={`WITH monthly AS (
   SELECT date_trunc('month', sold_at) AS month, SUM(amount) AS revenue
   FROM   sales GROUP BY 1
 )
@@ -201,7 +215,10 @@ SELECT * FROM (
          ROW_NUMBER() OVER (PARTITION BY category
                             ORDER BY revenue DESC) AS rn
   FROM product_revenue
-) ranked WHERE rn <= 3;`}</pre>
+) ranked WHERE rn <= 3;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>The gotcha</strong>: with an <code>ORDER BY</code> and no explicit frame, the
           default frame is <code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code> — great
@@ -222,7 +239,8 @@ SELECT * FROM (
           the planner could not push your outer <code>WHERE id = 42</code> into the CTE, so it
           scanned the whole table first.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- PG12+: inlined by default when referenced once — the filter is pushed down.
+        <CodeBlock
+          code={`-- PG12+: inlined by default when referenced once — the filter is pushed down.
 WITH recent AS (
   SELECT * FROM orders WHERE created_at > now() - interval '30 days'
 )
@@ -230,14 +248,18 @@ SELECT * FROM recent WHERE user_id = 42;   -- can use an index on (user_id, crea
 
 -- Override the planner when you need to:
 WITH expensive AS MATERIALIZED (...)       -- force run-once (volatile fns, reused many times)
-WITH cheap     AS NOT MATERIALIZED (...)   -- force inlining / predicate pushdown`}</pre>
+WITH cheap     AS NOT MATERIALIZED (...)   -- force inlining / predicate pushdown`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>Recursive CTEs</strong> walk hierarchies — org charts, category trees, threaded
           comments — the thing plain SQL famously &quot;can&apos;t do&quot;. An anchor row set,{' '}
           <code>UNION ALL</code>, then a member that references the CTE itself; Postgres iterates
           until the recursive member returns no rows:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`WITH RECURSIVE org AS (
+        <CodeBlock
+          code={`WITH RECURSIVE org AS (
   SELECT id, name, manager_id, 0 AS depth      -- anchor: the root
   FROM   employees WHERE manager_id IS NULL
   UNION ALL
@@ -245,7 +267,10 @@ WITH cheap     AS NOT MATERIALIZED (...)   -- force inlining / predicate pushdow
   FROM   employees e
   JOIN   org ON org.id = e.manager_id           -- walk down one level per iteration
 )
-SELECT * FROM org ORDER BY depth;`}</pre>
+SELECT * FROM org ORDER BY depth;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>The gotcha</strong>: a cycle in the data (A manages B manages A) loops forever.
           Guard with a visited-path array (<code>WHERE NOT e.id = ANY(path)</code>) or, on PG14+,
@@ -263,7 +288,8 @@ SELECT * FROM org ORDER BY depth;`}</pre>
           reference columns from the left side — it&apos;s a subquery executed once per outer row
           that can return multiple rows and columns:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT c.name, recent.amount, recent.created_at
+        <CodeBlock
+          code={`SELECT c.name, recent.amount, recent.created_at
 FROM   customers c
 LEFT JOIN LATERAL (
   SELECT amount, created_at
@@ -271,7 +297,10 @@ LEFT JOIN LATERAL (
   WHERE  o.customer_id = c.id      -- references the OUTER row — that's the LATERAL part
   ORDER BY created_at DESC
   LIMIT 3
-) AS recent ON TRUE;               -- ON TRUE is required syntax for LEFT JOIN LATERAL`}</pre>
+) AS recent ON TRUE;               -- ON TRUE is required syntax for LEFT JOIN LATERAL`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <code>CROSS JOIN LATERAL</code> drops customers with no orders (inner-join semantics);{' '}
           <code>LEFT JOIN LATERAL ... ON TRUE</code> keeps them with NULLs. Versus the
@@ -291,7 +320,8 @@ LEFT JOIN LATERAL (
           stores the result like a real table (indexable!), and serves reads instantly — trading
           freshness for speed:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`CREATE MATERIALIZED VIEW monthly_revenue AS
+        <CodeBlock
+          code={`CREATE MATERIALIZED VIEW monthly_revenue AS
   SELECT date_trunc('month', sold_at)::date AS month,
          category,
          SUM(amount) AS revenue,
@@ -306,7 +336,10 @@ REFRESH MATERIALIZED VIEW monthly_revenue;         -- readers BLOCK until done
 -- CONCURRENTLY diffs in new data without blocking readers,
 -- but REQUIRES a unique index on the view:
 CREATE UNIQUE INDEX ON monthly_revenue (month, category);
-REFRESH MATERIALIZED VIEW CONCURRENTLY monthly_revenue;`}</pre>
+REFRESH MATERIALIZED VIEW CONCURRENTLY monthly_revenue;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>The gotcha</strong> is double. First, a plain <code>REFRESH</code> in a cron job
           silently blocks every dashboard read for the duration — always create the unique index and
@@ -325,14 +358,18 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY monthly_revenue;`}</pre>
           every query, and application code drifts out of sync with SQL. A generated column computes
           it in the table definition, on write, exactly once:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`CREATE TABLE order_items (
+        <CodeBlock
+          code={`CREATE TABLE order_items (
   id         bigserial PRIMARY KEY,
   quantity   int      NOT NULL,
   unit_price numeric  NOT NULL,
   line_total numeric  GENERATED ALWAYS AS (quantity * unit_price) STORED
 );
 -- line_total appears in SELECT *, can be indexed, cannot be written directly.
-CREATE INDEX ON order_items (line_total);`}</pre>
+CREATE INDEX ON order_items (line_total);`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Postgres supports only <code>STORED</code> (computed on INSERT/UPDATE and written to
           disk), not virtual-on-read. The expression must be <strong>immutable</strong> — same
@@ -353,7 +390,8 @@ CREATE INDEX ON order_items (line_total);`}</pre>
           labels queried by existence. Postgres arrays are first-class: typed, GIN-indexable, with
           containment operators mirroring JSONB&apos;s:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`CREATE TABLE posts (id bigserial PRIMARY KEY, title text, tags text[] DEFAULT '{}');
+        <CodeBlock
+          code={`CREATE TABLE posts (id bigserial PRIMARY KEY, title text, tags text[] DEFAULT '{}');
 CREATE INDEX posts_tags_gin ON posts USING GIN (tags);
 
 SELECT title FROM posts WHERE tags @> ARRAY['postgres'];      -- contains (uses GIN)
@@ -365,7 +403,10 @@ SELECT tag, COUNT(*) FROM posts, unnest(tags) AS tag
 GROUP BY tag ORDER BY 2 DESC;
 
 -- array_agg: rows -> array (the inverse)
-SELECT customer_id, array_agg(DISTINCT category) FROM sales GROUP BY 1;`}</pre>
+SELECT customer_id, array_agg(DISTINCT category) FROM sales GROUP BY 1;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>When arrays vs a junction table</strong>: arrays win for small, bounded
           collections of plain values queried by membership (tags, flags, role lists). A junction
@@ -390,7 +431,8 @@ SELECT customer_id, array_agg(DISTINCT category) FROM sales GROUP BY 1;`}</pre>
           <code>&amp;&amp;</code> (ranges overlap), <code>@&gt;</code> (range contains a value or
           another range), <code>-|-</code> (adjacent).
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`CREATE EXTENSION IF NOT EXISTS btree_gist;  -- lets GiST index plain columns like room_id
+        <CodeBlock
+          code={`CREATE EXTENSION IF NOT EXISTS btree_gist;  -- lets GiST index plain columns like room_id
 
 CREATE TABLE bookings (
   id      bigserial PRIMARY KEY,
@@ -408,7 +450,10 @@ INSERT INTO bookings (room_id, during) VALUES
 -- ERROR: conflicting key value violates exclusion constraint
 -- The database itself refuses the double-booking — no race window exists.
 
-SELECT * FROM bookings WHERE during @> '2025-06-01 09:15'::timestamptz;  -- who's in the room now?`}</pre>
+SELECT * FROM bookings WHERE during @> '2025-06-01 09:15'::timestamptz;  -- who's in the room now?`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           An exclusion constraint is a generalized unique constraint: UNIQUE says &quot;no two rows
           equal on these columns&quot;; EXCLUDE says &quot;no two rows for which{' '}
@@ -432,7 +477,8 @@ SELECT * FROM bookings WHERE during @> '2025-06-01 09:15'::timestamptz;  -- who'
           <code>LISTEN channel</code> receives it. Wire it to a trigger and the database announces
           its own changes:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`CREATE OR REPLACE FUNCTION notify_product_change() RETURNS trigger AS $$
+        <CodeBlock
+          code={`CREATE OR REPLACE FUNCTION notify_product_change() RETURNS trigger AS $$
 BEGIN
   PERFORM pg_notify('product_changed', NEW.id::text);
   RETURN NEW;
@@ -446,7 +492,10 @@ CREATE TRIGGER product_changed_trg
 -- App side (any driver: psycopg, asyncpg, node-postgres):
 --   LISTEN product_changed;
 --   on notification -> cache.delete(f"product:{payload}")
--- Every app instance listening gets the event — no matter WHO wrote the row.`}</pre>
+-- Every app instance listening gets the event — no matter WHO wrote the row.`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Notifications are transactional: a <code>NOTIFY</code> inside a rolled-back transaction is
           never delivered, and delivery happens only at commit — so listeners never act on data that
@@ -472,7 +521,8 @@ CREATE TRIGGER product_changed_trg
           Grouping is <code>date_trunc</code>; the missing months need a scaffold generated by{' '}
           <code>generate_series</code> and a LEFT JOIN:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`WITH months AS (
+        <CodeBlock
+          code={`WITH months AS (
   SELECT generate_series(
     date_trunc('month', (SELECT MIN(sold_at) FROM sales)),
     date_trunc('month', (SELECT MAX(sold_at) FROM sales)),
@@ -489,7 +539,10 @@ SELECT m.month,
          OVER (ORDER BY m.month) AS cumulative_revenue   -- running total over the filled series
 FROM   months m
 LEFT JOIN monthly mo ON mo.month = m.month
-ORDER BY m.month;`}</pre>
+ORDER BY m.month;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           The same trio — truncate, scaffold, window — covers day-over-day deltas (
           <code>LAG(orders, 1)</code>), week-over-week (<code>LAG(orders, 7)</code> over a daily
@@ -508,13 +561,17 @@ ORDER BY m.month;`}</pre>
           one row per month with a column per status. The modern idiom is an aggregate with a{' '}
           <code>FILTER</code> clause per output column — standard SQL, no extension, readable:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT date_trunc('month', sold_at) AS month,
+        <CodeBlock
+          code={`SELECT date_trunc('month', sold_at) AS month,
        SUM(amount) FILTER (WHERE category = 'electronics') AS electronics,
        SUM(amount) FILTER (WHERE category = 'clothing')    AS clothing,
        SUM(amount) FILTER (WHERE category = 'books')       AS books,
        SUM(amount)                                         AS total
 FROM   sales
-GROUP BY 1 ORDER BY 1;`}</pre>
+GROUP BY 1 ORDER BY 1;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           The older <code>crosstab()</code> function from the <code>tablefunc</code> extension does
           the same pivot from a query string, but you must declare every output column and its type
@@ -577,9 +634,13 @@ GROUP BY 1 ORDER BY 1;`}</pre>
           The one reshaping architectures right now is <strong>pgvector</strong>: store embeddings
           next to your relational data and do similarity search with an operator —
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`CREATE EXTENSION vector;
+        <CodeBlock
+          code={`CREATE EXTENSION vector;
 ALTER TABLE documents ADD COLUMN embedding vector(1536);   -- one embedding per row
-SELECT id, title FROM documents ORDER BY embedding <-> $query_embedding LIMIT 10;`}</pre>
+SELECT id, title FROM documents ORDER BY embedding <-> $query_embedding LIMIT 10;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <code>&lt;-&gt;</code> is nearest-neighbor distance; an HNSW index makes it fast at
           millions of rows. That&apos;s semantic search / RAG for an AI feature with zero new

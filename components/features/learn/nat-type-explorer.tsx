@@ -131,14 +131,14 @@ export function NatTypeExplorer() {
             width="110"
             height="50"
             rx="8"
-            className="fill-[#1e293b] stroke-[#334155]"
+            className="fill-panel stroke-border-strong"
             strokeWidth="1.5"
           />
           <text
             x="65"
             y="76"
             textAnchor="middle"
-            className="fill-[#94a3b8]"
+            className="fill-muted-foreground"
             fontSize="9"
             fontFamily="monospace"
           >
@@ -148,7 +148,7 @@ export function NatTypeExplorer() {
             x="65"
             y="90"
             textAnchor="middle"
-            className="fill-[#e2e8f0]"
+            className="fill-foreground"
             fontSize="9"
             fontFamily="monospace"
           >
@@ -158,7 +158,7 @@ export function NatTypeExplorer() {
             x="65"
             y="103"
             textAnchor="middle"
-            className="fill-[#64748b]"
+            className="fill-text-muted"
             fontSize="8"
             fontFamily="monospace"
           >
@@ -172,14 +172,14 @@ export function NatTypeExplorer() {
             width="120"
             height="70"
             rx="8"
-            className="fill-[#1e293b] stroke-[#475569]"
+            className="fill-panel stroke-border-strong"
             strokeWidth="1.5"
           />
           <text
             x="290"
             y="66"
             textAnchor="middle"
-            className="fill-[#94a3b8]"
+            className="fill-muted-foreground"
             fontSize="9"
             fontFamily="monospace"
           >
@@ -189,7 +189,7 @@ export function NatTypeExplorer() {
             x="290"
             y="82"
             textAnchor="middle"
-            className="fill-[#e2e8f0]"
+            className="fill-foreground"
             fontSize="9"
             fontFamily="monospace"
           >
@@ -200,7 +200,7 @@ export function NatTypeExplorer() {
             x="290"
             y="97"
             textAnchor="middle"
-            className="fill-[#22c55e]"
+            className="fill-success"
             fontSize="8"
             fontFamily="monospace"
           >
@@ -211,7 +211,7 @@ export function NatTypeExplorer() {
               x="290"
               y="108"
               textAnchor="middle"
-              className="fill-[#f87171]"
+              className="fill-danger"
               fontSize="8"
               fontFamily="monospace"
             >
@@ -227,7 +227,9 @@ export function NatTypeExplorer() {
             height="50"
             rx="8"
             className={
-              nat.p2pWorks ? 'fill-[#14532d] stroke-[#16a34a]' : 'fill-[#450a0a] stroke-[#dc2626]'
+              nat.p2pWorks
+                ? 'fill-success/15 stroke-success'
+                : 'fill-destructive/15 stroke-destructive'
             }
             strokeWidth="1.5"
           />
@@ -235,7 +237,7 @@ export function NatTypeExplorer() {
             x="560"
             y="76"
             textAnchor="middle"
-            className="fill-[#94a3b8]"
+            className="fill-muted-foreground"
             fontSize="9"
             fontFamily="monospace"
           >
@@ -245,7 +247,7 @@ export function NatTypeExplorer() {
             x="560"
             y="90"
             textAnchor="middle"
-            className="fill-[#e2e8f0]"
+            className="fill-foreground"
             fontSize="9"
             fontFamily="monospace"
           >
@@ -255,7 +257,7 @@ export function NatTypeExplorer() {
             x="560"
             y="103"
             textAnchor="middle"
-            className={nat.p2pWorks ? 'fill-[#4ade80]' : 'fill-[#f87171]'}
+            className={nat.p2pWorks ? 'fill-success' : 'fill-danger'}
             fontSize="8"
             fontFamily="monospace"
           >
@@ -265,13 +267,13 @@ export function NatTypeExplorer() {
           {/* ── Arrows: internal → NAT ── */}
           <defs>
             <marker id="arr-g" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L6,3 z" fill="#22c55e" />
+              <path d="M0,0 L0,6 L6,3 z" fill="var(--success)" />
             </marker>
             <marker id="arr-r" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L6,3 z" fill="#f87171" />
+              <path d="M0,0 L0,6 L6,3 z" fill="var(--danger)" />
             </marker>
             <marker id="arr-b" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L6,3 z" fill="#38bdf8" />
+              <path d="M0,0 L0,6 L6,3 z" fill="var(--info)" />
             </marker>
           </defs>
 
@@ -279,7 +281,7 @@ export function NatTypeExplorer() {
           <motion.path
             key={`out-${key}`}
             d="M120,80 L228,80"
-            stroke="#22c55e"
+            stroke="var(--success)"
             strokeWidth="1.5"
             fill="none"
             markerEnd="url(#arr-g)"
@@ -293,7 +295,7 @@ export function NatTypeExplorer() {
           <motion.path
             key={`nat-ext-${key}`}
             d="M352,72 L498,72"
-            stroke="#22c55e"
+            stroke="var(--success)"
             strokeWidth="1.5"
             fill="none"
             markerEnd="url(#arr-g)"
@@ -308,7 +310,7 @@ export function NatTypeExplorer() {
             <motion.path
               key={`return-${key}`}
               d="M498,88 L352,88"
-              stroke="#38bdf8"
+              stroke="var(--info)"
               strokeWidth="1.5"
               fill="none"
               markerEnd="url(#arr-b)"
@@ -322,7 +324,7 @@ export function NatTypeExplorer() {
               <motion.path
                 key={`return-fail-${key}`}
                 d="M498,88 L400,88"
-                stroke="#f87171"
+                stroke="var(--danger)"
                 strokeWidth="1.5"
                 fill="none"
                 strokeDasharray="4 3"
@@ -336,7 +338,7 @@ export function NatTypeExplorer() {
                 x="390"
                 y="84"
                 textAnchor="middle"
-                className="fill-[#f87171]"
+                className="fill-danger"
                 fontSize="14"
                 fontWeight="bold"
                 initial={{ opacity: 0, scale: 0 }}
@@ -353,7 +355,7 @@ export function NatTypeExplorer() {
             <motion.path
               key={`internal-${key}`}
               d="M228,88 L120,88"
-              stroke="#38bdf8"
+              stroke="var(--info)"
               strokeWidth="1.5"
               fill="none"
               markerEnd="url(#arr-b)"
@@ -369,7 +371,7 @@ export function NatTypeExplorer() {
             x="174"
             y="68"
             textAnchor="middle"
-            className="fill-[#64748b]"
+            className="fill-text-muted"
             fontSize="8"
             fontFamily="monospace"
           >
@@ -379,7 +381,7 @@ export function NatTypeExplorer() {
             x="425"
             y="68"
             textAnchor="middle"
-            className="fill-[#64748b]"
+            className="fill-text-muted"
             fontSize="8"
             fontFamily="monospace"
           >
@@ -390,7 +392,7 @@ export function NatTypeExplorer() {
               x="425"
               y="100"
               textAnchor="middle"
-              className="fill-[#64748b]"
+              className="fill-text-muted"
               fontSize="8"
               fontFamily="monospace"
             >

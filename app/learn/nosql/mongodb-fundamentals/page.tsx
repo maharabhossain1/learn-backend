@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -33,12 +34,16 @@ export default function MongodbFundamentalsPage() {
           MongoDB will not stop you — unless you add schema validation, which we&apos;ll do at the
           end of this lesson, because you should.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`mongod instance
+        <CodeBlock
+          code={`mongod instance
 └── database: "shop"
     ├── collection: "orders"        <- like a table, but no fixed schema
     │   ├── { _id, user_id, total, status, ... }
     │   └── { _id, user_id, total, coupon, ... }   <- different fields, same collection
-    └── collection: "users"`}</pre>
+    └── collection: "users"`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           Documents are stored as <strong>BSON</strong> — Binary JSON. It looks like JSON in the
           shell, but it&apos;s a binary format with real types JSON lacks: <code>Date</code>,{' '}
@@ -60,10 +65,14 @@ export default function MongodbFundamentalsPage() {
           The default <code>_id</code> deserves a minute, because its structure is a design decision
           you can exploit:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`ObjectId("507f191e810c19729de860ea")
+        <CodeBlock
+          code={`ObjectId("507f191e810c19729de860ea")
           ├─ 4 bytes ──┤├── 5 bytes ──┤├─ 3 bytes ─┤
             timestamp     random value   incrementing
-            (seconds)     (per process)  counter`}</pre>
+            (seconds)     (per process)  counter`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           Two properties fall out of this layout. First, ObjectIds are{' '}
           <strong>roughly time-ordered</strong>: <code>find().sort(&#123; _id: -1 &#125;)</code>{' '}
@@ -98,9 +107,13 @@ export default function MongodbFundamentalsPage() {
           , the shape should feel familiar — WAL, buffer cache, checkpoints — the same durability
           machinery, different vocabulary.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`Write path:
+        <CodeBlock
+          code={`Write path:
 client -> mongod -> journal (WAL) -> WiredTiger cache -> data files
-                                                          (checkpoint ~60s)`}</pre>
+                                                          (checkpoint ~60s)`}
+          language="plaintext"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="The golden rule: design for access patterns, not entities">
@@ -130,19 +143,24 @@ client -> mongod -> journal (WAL) -> WiredTiger cache -> data files
           Every relationship in your model goes through the same decision. Memorize the tree —
           it&apos;s most of MongoDB schema design:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`Is the data always fetched with the parent?
+        <CodeBlock
+          code={`Is the data always fetched with the parent?
 ├── YES → Embed
 │         1:1 (user + profile)            → embed as sub-document
 │         1:few, bounded (< ~100 items)   → embed as array
 │         1:many, unbounded               → reference — the bound is a lie
 │
 └── NO  → Reference (separate collection + indexed foreign field)
-          accessed independently? updated independently? → definitely reference`}</pre>
+          accessed independently? updated independently? → definitely reference`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           <strong>1:1 — always embed.</strong> A user and their address are fetched together every
           time; splitting them buys you nothing but a second query:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// users collection
+        <CodeBlock
+          code={`// users collection
 {
   _id: ObjectId("..."),
   name: "Ahmed",
@@ -152,13 +170,17 @@ client -> mongod -> journal (WAL) -> WiredTiger cache -> data files
     city: "Dhaka",
     country: "BD"
   }
-}`}</pre>
+}`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           <strong>1:few — embed as an array</strong>, but only when the bound is real. A blog post
           with a handful of tags, or a product with at most a dozen images — a genuinely bounded set
           that&apos;s always displayed with the parent:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// posts collection — comments capped by design (say, 50 max)
+        <CodeBlock
+          code={`// posts collection — comments capped by design (say, 50 max)
 {
   _id: ObjectId("..."),
   title: "MongoDB Deep Dive",
@@ -167,13 +189,17 @@ client -> mongod -> journal (WAL) -> WiredTiger cache -> data files
     { author: "user_1", text: "Great post", created_at: ISODate("2026-06-01T09:00:00Z") },
     { author: "user_2", text: "Thanks!",   created_at: ISODate("2026-06-01T10:30:00Z") }
   ]
-}`}</pre>
+}`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           <strong>1:many — reference.</strong> An order can have hundreds of line items; a user can
           have millions of events. Give the many side its own collection with a field pointing back
           at the parent — and <em>index that field</em>, because MongoDB won&apos;t do it for you:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// orders collection
+        <CodeBlock
+          code={`// orders collection
 { _id: ObjectId("aa..."), user_id: "u1", total: 150.00, status: "pending" }
 
 // order_items collection — one doc per item, references the order
@@ -181,12 +207,16 @@ client -> mongod -> journal (WAL) -> WiredTiger cache -> data files
 { _id: ObjectId("..."), order_id: ObjectId("aa..."), product_id: "p2", qty: 1, price: 50.00 }
 
 // non-negotiable — without it every lookup is a collection scan:
-db.order_items.createIndex({ order_id: 1 })`}</pre>
+db.order_items.createIndex({ order_id: 1 })`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           <strong>Many:many — reference</strong>, either as an array of IDs on one side (fine when
           the relationship carries no data) or a junction collection when it does:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// Option A: embedded IDs — enough when enrollment is just membership
+        <CodeBlock
+          code={`// Option A: embedded IDs — enough when enrollment is just membership
 { _id: "s1", name: "Ali", enrolled_course_ids: ["c1", "c2", "c3"] }
 
 // Option B: junction collection — when the relationship has its own fields
@@ -194,7 +224,10 @@ db.order_items.createIndex({ order_id: 1 })`}</pre>
 { student_id: "s1", course_id: "c1", enrolled_at: ISODate("2026-02-01T00:00:00Z"), grade: "A" }
 
 db.enrollments.createIndex({ student_id: 1 })
-db.enrollments.createIndex({ course_id: 1 })`}</pre>
+db.enrollments.createIndex({ course_id: 1 })`}
+          language="javascript"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <CompareTable
@@ -234,7 +267,8 @@ db.enrollments.createIndex({ course_id: 1 })`}</pre>
           When you genuinely need data from two collections in one query, the aggregation pipeline
           has a join:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`db.orders.aggregate([
+        <CodeBlock
+          code={`db.orders.aggregate([
   { $match: { status: "pending" } },
   { $lookup: {
       from: "order_items",
@@ -242,7 +276,10 @@ db.enrollments.createIndex({ course_id: 1 })`}</pre>
       foreignField: "order_id",
       as: "items"                 // joined children arrive as an array
   }}
-])`}</pre>
+])`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           Use it — for admin screens, reports, and analytical queries where an extra 50ms is
           invisible. But read your own aggregations honestly: if <code>$lookup</code> appears on
@@ -261,13 +298,17 @@ db.enrollments.createIndex({ course_id: 1 })`}</pre>
           for it explicitly. Deleting a parent means deleting the children yourself, ideally inside
           a transaction so a crash mid-delete doesn&apos;t strand half the data:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# app-level cascade — delete a user and everything that references them
+        <CodeBlock
+          code={`# app-level cascade — delete a user and everything that references them
 async def delete_user(user_id: int):
     async with await client.start_session() as session:
         async with session.start_transaction():
             await db.events.delete_many({"user_id": user_id}, session=session)
             await db.streaks.delete_one({"user_id": user_id}, session=session)
-            await db.users.delete_one({"_id": user_id}, session=session)`}</pre>
+            await db.users.delete_one({"_id": user_id}, session=session)`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           Your defenses, in practice, are layered: <strong>application-level checks</strong> before
           inserts and deletes; <strong>schema validation</strong> (end of this lesson) to enforce
@@ -287,21 +328,26 @@ async def delete_user(user_id: int):
           window instead of one per reading. A sensor logging every minute produces 1,440 documents
           a day; bucketed by hour, it produces 24, each pre-aggregated and better compressed:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// bucket pattern: one doc per sensor per hour, not per reading
+        <CodeBlock
+          code={`// bucket pattern: one doc per sensor per hour, not per reading
 {
   sensor_id: "s1",
   hour: ISODate("2026-06-22T10:00:00Z"),
   count: 60,
   sum_temp: 1353.0, min_temp: 22.1, max_temp: 23.2,   // pre-aggregated
   readings: [22.5, 22.7, 22.8 /* ... 60 total, bounded by design */]
-}`}</pre>
+}`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           <strong>Outlier</strong> — when 99% of documents are small but a few are monsters.
           Don&apos;t punish the whole collection for the viral post: embed normally, flag the
           outliers, and spill their excess into an overflow collection the app fetches only when the
           flag is set:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// normal post — likes embedded, cheap
+        <CodeBlock
+          code={`// normal post — likes embedded, cheap
 { _id: "p1", author: "u1", content: "Hello", like_count: 150, has_extra_likes: false }
 
 // viral post — 2M likes would blow past 16 MB
@@ -309,13 +355,17 @@ async def delete_user(user_id: int):
 
 // overflow collection, paged
 { post_id: "p2", page: 2, likes: [/* ... */] }
-{ post_id: "p2", page: 3, likes: [/* ... */] }`}</pre>
+{ post_id: "p2", page: 3, likes: [/* ... */] }`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           <strong>Computed</strong> — pre-compute expensive aggregations at write time so reads are
           O(1). Instead of aggregating a user&apos;s million events on every dashboard load,
           maintain a stats document with atomic operators on each insert:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// on every event insert, update the summary in the same breath:
+        <CodeBlock
+          code={`// on every event insert, update the summary in the same breath:
 db.user_stats.updateOne(
   { user_id: 1234 },
   {
@@ -327,7 +377,10 @@ db.user_stats.updateOne(
 )
 
 // dashboard read: one find_one, zero aggregation
-db.user_stats.findOne({ user_id: 1234 })`}</pre>
+db.user_stats.findOne({ user_id: 1234 })`}
+          language="javascript"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="Patterns catalog 2: extended reference, polymorphic">
@@ -338,7 +391,8 @@ db.user_stats.findOne({ user_id: 1234 })`}</pre>
           customer&apos;s name and avatar on every row; it never shows their email. So embed exactly
           the display fields and skip the <code>$lookup</code>:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// users collection — the full source of truth
+        <CodeBlock
+          code={`// users collection — the full source of truth
 { _id: "u1", name: "Ahmed", avatar_url: "...", email: "ahmed@example.com" }
 
 // orders embed only what the order page renders
@@ -351,7 +405,10 @@ db.user_stats.findOne({ user_id: 1234 })`}</pre>
   },
   total: 150.00
 }
-// email deliberately NOT copied — never shown with an order`}</pre>
+// email deliberately NOT copied — never shown with an order`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           The trade is explicit: when a user renames themselves, you owe an <code>updateMany</code>{' '}
           across their orders. Acceptable when the copied fields change rarely and the read path is
@@ -360,13 +417,17 @@ db.user_stats.findOne({ user_id: 1234 })`}</pre>
           holds movies, episodes, and shorts; searching &quot;all content matching X&quot; wants one
           collection, one index — not three collections and a merge in app code:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// one "content" collection, shape varies by type
+        <CodeBlock
+          code={`// one "content" collection, shape varies by type
 { type: "movie",   title: "...", runtime: 142 }
 { type: "episode", title: "...", season: 1, episode: 3, series_id: "..." }
 { type: "short",   title: "...", runtime: 5 }
 
 // one index serves every shape
-db.content.createIndex({ type: 1, title: 1 })`}</pre>
+db.content.createIndex({ type: 1, title: 1 })`}
+          language="javascript"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="Anti-patterns: the five ways schemas die in production">
@@ -407,7 +468,8 @@ db.content.createIndex({ type: 1, title: 1 })`}</pre>
           to upgrade old shapes on the fly (optionally writing the upgraded document back — a lazy
           migration that completes itself over time):
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// v2 document — settings grouped into a sub-document
+        <CodeBlock
+          code={`// v2 document — settings grouped into a sub-document
 {
   _id: ObjectId("..."),
   schema_version: 2,
@@ -420,7 +482,10 @@ def parse_user(doc):
     version = doc.get("schema_version", 1)   # missing field == v1
     if version == 1:
         return migrate_v1_to_v2(doc)
-    return doc`}</pre>
+    return doc`}
+          language="plaintext"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="Schema validation — put a floor under the flexibility">
@@ -430,7 +495,8 @@ def parse_user(doc):
           attached to the collection that rejects (or flags) non-conforming writes, the closest
           thing you get to SQL constraints:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`db.createCollection("events", {
+        <CodeBlock
+          code={`db.createCollection("events", {
   validator: {
     $jsonSchema: {
       bsonType: "object",
@@ -449,7 +515,10 @@ def parse_user(doc):
 })
 
 // add or change a validator on an existing collection:
-db.runCommand({ collMod: "events", validator: { $jsonSchema: { /* ... */ } } })`}</pre>
+db.runCommand({ collMod: "events", validator: { $jsonSchema: { /* ... */ } } })`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           Two dials control the blast radius. <strong>validationLevel</strong>: <code>strict</code>{' '}
           (the default) validates every insert and update; <code>moderate</code> validates inserts

@@ -3,16 +3,14 @@ import Link from 'next/link';
 
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import type { Difficulty, Paginated, QuestionListItem } from '@/features/sql-practice-hub/types';
+import {
+  DIFFICULTY_DOT_CLASS,
+  DIFFICULTY_TEXT_CLASS,
+} from '@/features/sql-practice-hub/difficulty-styles';
+import type { Paginated, QuestionListItem } from '@/features/sql-practice-hub/types';
 import { cn } from '@/lib/utils';
 
 const MAX_VISIBLE_TOPICS = 3;
-
-const DIFFICULTY_STYLES: Record<Difficulty, string> = {
-  basic: 'border-border bg-muted text-muted-foreground',
-  intermediate: 'border-accent/30 bg-accent/10 text-accent',
-  advanced: 'border-destructive/30 bg-destructive/10 text-destructive',
-};
 
 function buildPageHref(currentParams: Record<string, string | undefined>, page: number): string {
   const params = new URLSearchParams();
@@ -56,37 +54,42 @@ export function QuestionList({ questions, currentParams }: QuestionListProps) {
           return (
             <li key={question.id}>
               <Link href={`/practice/${question.slug}`}>
-                <Card className="group flex flex-col gap-2.5 border-border p-4 transition-all hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-lg hover:shadow-accent/10">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="font-semibold leading-snug transition-colors group-hover:text-accent">
-                      {question.title}
-                    </h3>
-                    <Badge
-                      variant="outline"
-                      className={cn('shrink-0 capitalize', DIFFICULTY_STYLES[question.difficulty])}
-                    >
+                <Card className="group flex flex-col gap-2 p-4 transition-all hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-lg hover:shadow-accent/10">
+                  <div className="flex items-center gap-1.5 font-mono text-[11px] tracking-wide uppercase">
+                    <span
+                      className={cn(
+                        'size-1.5 shrink-0 rounded-full',
+                        DIFFICULTY_DOT_CLASS[question.difficulty],
+                      )}
+                      aria-hidden
+                    />
+                    <span className={cn('capitalize', DIFFICULTY_TEXT_CLASS[question.difficulty])}>
                       {question.difficulty}
-                    </Badge>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs text-muted-foreground">
+                    </span>
+                    <span className="text-muted-foreground/50">·</span>
+                    <span className="min-w-0 truncate text-muted-foreground">
                       {question.domain.name}
                     </span>
-                    {visibleTopics.length > 0 && (
-                      <span className="text-xs text-muted-foreground">·</span>
-                    )}
-                    {visibleTopics.map(topic => (
-                      <Badge key={topic.id} variant="secondary" className="text-[11px]">
-                        {topic.name}
-                      </Badge>
-                    ))}
-                    {remainingTopics > 0 && (
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        +{remainingTopics} more
-                      </span>
-                    )}
                   </div>
+
+                  <h3 className="font-semibold leading-snug transition-colors group-hover:text-accent">
+                    {question.title}
+                  </h3>
+
+                  {question.topics.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {visibleTopics.map(topic => (
+                        <Badge key={topic.id} variant="secondary" className="text-[11px]">
+                          {topic.name}
+                        </Badge>
+                      ))}
+                      {remainingTopics > 0 && (
+                        <span className="font-mono text-[11px] text-muted-foreground">
+                          +{remainingTopics} more
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </Card>
               </Link>
             </li>

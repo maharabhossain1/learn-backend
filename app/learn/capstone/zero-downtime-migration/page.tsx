@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -174,7 +175,8 @@ export default function ZeroDowntimeMigrationPage() {
           to replay. The pattern instead: batch by primary key, sleep between batches, make it
           resumable.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- One batch. Repeat until 0 rows updated.
+        <CodeBlock
+          code={`-- One batch. Repeat until 0 rows updated.
 UPDATE reading_events
    SET duration_ms = seconds_read::bigint * 1000
  WHERE id IN (
@@ -183,7 +185,10 @@ UPDATE reading_events
         ORDER BY id
         LIMIT 10000
  );
--- sleep 200ms, then next batch`}</pre>
+-- sleep 200ms, then next batch`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           The <code>WHERE duration_ms IS NULL</code> predicate is what makes it resumable — kill the
           command at batch 300, restart it tomorrow, it picks up where it left off. And it only

@@ -19,10 +19,10 @@ import { cn } from '@/lib/utils';
 const MAX_ATTEMPTS_SHOWN = 10;
 
 const STATUS_BADGE_CLASS: Record<AttemptStatus, string> = {
-  pass: 'border-accent/40 bg-accent/15 text-accent',
-  fail: 'border-destructive/40 bg-destructive/15 text-destructive',
-  error: 'border-yellow-500/40 bg-yellow-500/15 text-yellow-500',
-  run: 'border-muted-foreground/30 bg-muted text-muted-foreground',
+  pass: 'border-success/40 bg-success/15 text-success',
+  fail: 'border-danger/40 bg-danger/15 text-danger',
+  error: 'border-warning/40 bg-warning/15 text-warning',
+  run: 'border-info/30 bg-info/10 text-info',
 };
 
 interface ProgressPanelProps {
@@ -54,15 +54,15 @@ export function ProgressPanel({ progress, attempts }: ProgressPanelProps) {
 
         <div className="grid grid-cols-3 gap-3 rounded-md border border-border bg-card p-4">
           <div className="flex flex-col">
-            <span className="text-2xl font-semibold text-accent">{progress.solved}</span>
+            <span className="text-2xl font-semibold text-success">{progress.solved}</span>
             <span className="text-xs text-muted-foreground">Solved / {progress.total}</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-2xl font-semibold">{progress.attempted}</span>
+            <span className="text-2xl font-semibold text-info">{progress.attempted}</span>
             <span className="text-xs text-muted-foreground">Attempted</span>
           </div>
           <div className="flex flex-col">
-            <span className="text-2xl font-semibold">{solvedPercent}%</span>
+            <span className="text-2xl font-semibold text-accent">{solvedPercent}%</span>
             <span className="text-xs text-muted-foreground">Completion</span>
           </div>
         </div>
@@ -87,7 +87,7 @@ export function ProgressPanel({ progress, attempts }: ProgressPanelProps) {
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-accent"
+                        className="h-full rounded-full bg-success"
                         style={{ width: `${percent}%` }}
                       />
                     </div>

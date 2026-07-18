@@ -41,10 +41,16 @@ const TUNNELS: Record<
       { x: 560, y: 90 },
     ],
     actors: [
-      { x: 60, y: 90, label: 'Your Laptop', sub: 'localhost:5433', color: '#22c55e' },
-      { x: 220, y: 90, label: 'SSH Server', sub: 'bastion.example.com', color: '#38bdf8' },
-      { x: 400, y: 90, label: 'SSH Server', sub: '(exit point)', color: '#38bdf8' },
-      { x: 560, y: 90, label: 'Database', sub: 'rds.internal:5432', color: '#a78bfa' },
+      { x: 60, y: 90, label: 'Your Laptop', sub: 'localhost:5433', color: 'var(--success)' },
+      { x: 220, y: 90, label: 'SSH Server', sub: 'bastion.example.com', color: 'var(--info)' },
+      { x: 400, y: 90, label: 'SSH Server', sub: '(exit point)', color: 'var(--info)' },
+      {
+        x: 560,
+        y: 90,
+        label: 'Database',
+        sub: 'rds.internal:5432',
+        color: 'var(--node-secondary)',
+      },
     ],
     lines: [
       { x1: 90, y1: 90, x2: 190, y2: 90, style: 'solid', label: 'SOCKS / local' },
@@ -66,10 +72,10 @@ const TUNNELS: Record<
       { x: 560, y: 90 },
     ],
     actors: [
-      { x: 60, y: 90, label: 'External User', sub: 'browser / curl', color: '#f59e0b' },
-      { x: 220, y: 90, label: 'SSH Server', sub: 'server.example.com:8080', color: '#38bdf8' },
-      { x: 400, y: 90, label: 'SSH Server', sub: '(tunnel entry)', color: '#38bdf8' },
-      { x: 560, y: 90, label: 'Your Laptop', sub: 'localhost:3000', color: '#22c55e' },
+      { x: 60, y: 90, label: 'External User', sub: 'browser / curl', color: 'var(--warning)' },
+      { x: 220, y: 90, label: 'SSH Server', sub: 'server.example.com:8080', color: 'var(--info)' },
+      { x: 400, y: 90, label: 'SSH Server', sub: '(tunnel entry)', color: 'var(--info)' },
+      { x: 560, y: 90, label: 'Your Laptop', sub: 'localhost:3000', color: 'var(--success)' },
     ],
     lines: [
       { x1: 90, y1: 90, x2: 190, y2: 90, style: 'solid', label: 'HTTP request' },
@@ -92,11 +98,11 @@ const TUNNELS: Record<
       { x: 480, y: 120 },
     ],
     actors: [
-      { x: 80, y: 90, label: 'Your Laptop', sub: 'SOCKS5 :1080', color: '#22c55e' },
-      { x: 300, y: 90, label: 'SSH Server', sub: 'server.example.com', color: '#38bdf8' },
-      { x: 490, y: 55, label: 'api.github.com', sub: ':443', color: '#94a3b8' },
-      { x: 490, y: 88, label: 'internal.corp', sub: ':8080', color: '#94a3b8' },
-      { x: 490, y: 121, label: 'db.internal', sub: ':5432', color: '#94a3b8' },
+      { x: 80, y: 90, label: 'Your Laptop', sub: 'SOCKS5 :1080', color: 'var(--success)' },
+      { x: 300, y: 90, label: 'SSH Server', sub: 'server.example.com', color: 'var(--info)' },
+      { x: 490, y: 55, label: 'api.github.com', sub: ':443', color: 'var(--muted-foreground)' },
+      { x: 490, y: 88, label: 'internal.corp', sub: ':8080', color: 'var(--muted-foreground)' },
+      { x: 490, y: 121, label: 'db.internal', sub: ':5432', color: 'var(--muted-foreground)' },
     ],
     lines: [
       { x1: 120, y1: 90, x2: 268, y2: 90, style: 'solid', label: 'SOCKS5 proxy' },
@@ -172,7 +178,7 @@ export function SshTunnelViz() {
                     y1={line.y1}
                     x2={line.x2}
                     y2={line.y2}
-                    stroke={line.style === 'dashed' ? '#38bdf8' : '#475569'}
+                    stroke={line.style === 'dashed' ? 'var(--info)' : 'var(--border-strong)'}
                     strokeWidth="1.5"
                     strokeDasharray={line.style === 'dashed' ? '5 3' : undefined}
                   />
@@ -181,7 +187,7 @@ export function SshTunnelViz() {
                       x={(line.x1 + line.x2) / 2}
                       y={line.y1 - 6}
                       textAnchor="middle"
-                      className="fill-[#64748b]"
+                      className="fill-text-muted"
                       fontSize="7.5"
                       fontFamily="monospace"
                     >
@@ -200,7 +206,7 @@ export function SshTunnelViz() {
                     width="104"
                     height="44"
                     rx="7"
-                    fill="#1e293b"
+                    fill="var(--panel)"
                     stroke={actor.color}
                     strokeWidth="1.2"
                     strokeOpacity="0.6"
@@ -209,7 +215,7 @@ export function SshTunnelViz() {
                     x={actor.x}
                     y={actor.y - 6}
                     textAnchor="middle"
-                    fill="#e2e8f0"
+                    fill="var(--foreground)"
                     fontSize="9"
                     fontFamily="monospace"
                     fontWeight="600"
@@ -234,7 +240,7 @@ export function SshTunnelViz() {
                 <motion.circle
                   key={`packet-${key}`}
                   r="5"
-                  fill={type === 'local' ? '#22c55e' : '#f59e0b'}
+                  fill={type === 'local' ? 'var(--success)' : 'var(--warning)'}
                   initial={{ cx: tunnel.steps[0].x, cy: tunnel.steps[0].y }}
                   animate={{
                     cx: tunnel.steps.map(s => s.x),
@@ -254,7 +260,7 @@ export function SshTunnelViz() {
                   <motion.circle
                     key={`dyn-${key}-${i}`}
                     r="4"
-                    fill="#22c55e"
+                    fill="var(--success)"
                     initial={{ cx: 80, cy: 90 }}
                     animate={{
                       cx: [80, 300, 490],
@@ -280,9 +286,9 @@ export function SshTunnelViz() {
                   width="160"
                   height="120"
                   rx="6"
-                  fill="#38bdf8"
+                  fill="var(--info)"
                   fillOpacity="0.04"
-                  stroke="#38bdf8"
+                  stroke="var(--info)"
                   strokeWidth="1"
                   strokeOpacity="0.2"
                   strokeDasharray="4 3"
@@ -295,9 +301,9 @@ export function SshTunnelViz() {
                   width="180"
                   height="120"
                   rx="6"
-                  fill="#38bdf8"
+                  fill="var(--info)"
                   fillOpacity="0.04"
-                  stroke="#38bdf8"
+                  stroke="var(--info)"
                   strokeWidth="1"
                   strokeOpacity="0.2"
                   strokeDasharray="4 3"
@@ -306,7 +312,7 @@ export function SshTunnelViz() {
             </svg>
 
             <p className="mt-1 text-center font-mono text-[10px] text-muted-foreground">
-              <span className="inline-block rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-sky-400">
+              <span className="inline-block rounded border border-info/30 bg-info/10 px-2 py-0.5 text-info">
                 dashed blue = encrypted SSH tunnel
               </span>
             </p>

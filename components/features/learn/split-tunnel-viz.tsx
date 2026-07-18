@@ -77,14 +77,14 @@ export function SplitTunnelViz() {
             width="110"
             height="50"
             rx="8"
-            className="fill-[#1e293b] stroke-[#334155]"
+            className="fill-panel stroke-border-strong"
             strokeWidth="1.5"
           />
           <text
             x="65"
             y="116"
             textAnchor="middle"
-            className="fill-[#94a3b8]"
+            className="fill-muted-foreground"
             fontSize="9"
             fontFamily="monospace"
           >
@@ -94,7 +94,7 @@ export function SplitTunnelViz() {
             x="65"
             y="131"
             textAnchor="middle"
-            className="fill-[#e2e8f0]"
+            className="fill-foreground"
             fontSize="9"
             fontFamily="monospace"
           >
@@ -108,7 +108,7 @@ export function SplitTunnelViz() {
             width="110"
             height="50"
             rx="8"
-            className="fill-[#1e293b] stroke-[#38bdf8]"
+            className="fill-panel stroke-info"
             strokeWidth="1.5"
             strokeOpacity="0.6"
           />
@@ -116,7 +116,7 @@ export function SplitTunnelViz() {
             x="285"
             y="116"
             textAnchor="middle"
-            className="fill-[#94a3b8]"
+            className="fill-muted-foreground"
             fontSize="9"
             fontFamily="monospace"
           >
@@ -126,7 +126,7 @@ export function SplitTunnelViz() {
             x="285"
             y="131"
             textAnchor="middle"
-            className="fill-[#38bdf8]"
+            className="fill-info"
             fontSize="9"
             fontFamily="monospace"
           >
@@ -145,15 +145,15 @@ export function SplitTunnelViz() {
                 className={cn(
                   'stroke-1',
                   d.viaTunnel[mode]
-                    ? 'fill-[#0f2418] stroke-[#22c55e]'
-                    : 'fill-[#1e293b] stroke-[#475569]',
+                    ? 'fill-success/15 stroke-success'
+                    : 'fill-panel stroke-border-strong',
                 )}
               />
               <text
                 x="560"
                 y={d.y + 15}
                 textAnchor="middle"
-                className="fill-[#e2e8f0]"
+                className="fill-foreground"
                 fontSize="8.5"
                 fontFamily="monospace"
               >
@@ -163,7 +163,7 @@ export function SplitTunnelViz() {
                 x="560"
                 y={d.y + 27}
                 textAnchor="middle"
-                className="fill-[#64748b]"
+                className="fill-text-muted"
                 fontSize="7.5"
                 fontFamily="monospace"
               >
@@ -175,7 +175,7 @@ export function SplitTunnelViz() {
           {/* laptop -> gateway, only when relevant path exists (always draw, dim if unused for split & non-corp only) */}
           <path
             d="M120,120 L228,120"
-            stroke="#475569"
+            stroke="var(--border-strong)"
             strokeWidth="1.5"
             fill="none"
             strokeDasharray="4 3"
@@ -184,7 +184,7 @@ export function SplitTunnelViz() {
             x="174"
             y="112"
             textAnchor="middle"
-            className="fill-[#64748b]"
+            className="fill-text-muted"
             fontSize="7.5"
             fontFamily="monospace"
           >
@@ -199,7 +199,7 @@ export function SplitTunnelViz() {
               <motion.circle
                 key={`${mode}-${key}-${i}`}
                 r="4"
-                fill={throughTunnel ? '#38bdf8' : '#f59e0b'}
+                fill={throughTunnel ? 'var(--info)' : 'var(--warning)'}
                 initial={{ cx: xs[0], cy: ys[0], opacity: 0 }}
                 animate={{ cx: xs, cy: ys, opacity: 1 }}
                 transition={{
@@ -218,7 +218,7 @@ export function SplitTunnelViz() {
           {mode === 'split' && (
             <path
               d="M120,130 L470,160"
-              stroke="#f59e0b"
+              stroke="var(--warning)"
               strokeWidth="1.2"
               strokeDasharray="3 3"
               fill="none"
@@ -228,10 +228,10 @@ export function SplitTunnelViz() {
         </svg>
 
         <p className="mt-1 text-center font-mono text-[10px] text-muted-foreground">
-          <span className="mr-3 inline-block rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-sky-400">
+          <span className="mr-3 inline-block rounded border border-info/30 bg-info/10 px-2 py-0.5 text-info">
             blue = through VPN tunnel
           </span>
-          <span className="inline-block rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-amber-400">
+          <span className="inline-block rounded border border-warning/30 bg-warning/10 px-2 py-0.5 text-warning">
             amber = direct, VPN never sees it
           </span>
         </p>

@@ -92,7 +92,7 @@ export function BinaryIp() {
                       bit
                         ? isNetwork
                           ? 'bg-accent text-accent-foreground'
-                          : 'bg-sky-500 text-white'
+                          : 'bg-flow-active text-background'
                         : 'border border-border bg-muted/50 text-muted-foreground hover:border-muted-foreground',
                     )}
                   >
@@ -126,7 +126,7 @@ export function BinaryIp() {
           max={32}
           value={cidr}
           onChange={e => setCidr(Number(e.target.value))}
-          className="w-full cursor-pointer accent-[#22C55E]"
+          className="w-full cursor-pointer accent-accent"
         />
       </div>
 
@@ -143,16 +143,16 @@ export function BinaryIp() {
           <p className="font-mono text-xs tracking-widest text-muted-foreground uppercase">
             Usable hosts
           </p>
-          <p className="mt-1 font-mono text-sm font-semibold text-sky-400 tabular-nums">
+          <p className="mt-1 font-mono text-sm font-semibold text-flow-active tabular-nums">
             {hostCount.toLocaleString('en-US')}
           </p>
         </div>
       </div>
 
       <p className="mt-5 text-center text-xs text-muted-foreground">
-        <span className="font-semibold text-accent">green</span> = network bits ·{' '}
-        <span className="font-semibold text-sky-400">blue</span> = host bits · click any bit to flip
-        it
+        <span className="font-semibold text-accent">blue</span> = network bits ·{' '}
+        <span className="font-semibold text-flow-active">mint</span> = host bits · click any bit to
+        flip it
       </p>
     </div>
   );

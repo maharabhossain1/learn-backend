@@ -22,11 +22,17 @@ export type Progress = {
   visited: ReadonlySet<string>;
   /** best quiz result per lesson path */
   results: Readonly<Record<string, QuizResult>>;
+  /** practice labs marked done, keyed by `${pathname}#${lab title}` */
+  labsDone: ReadonlySet<string>;
 };
 
-const EMPTY: Progress = { visited: new Set(), results: {} };
+const EMPTY: Progress = { visited: new Set(), results: {}, labsDone: new Set() };
 
-type Stored = { visited: string[]; results: Record<string, QuizResult> };
+type Stored = {
+  visited: string[];
+  results: Record<string, QuizResult>;
+  labsDone?: string[];
+};
 
 let cache: Progress | null = null;
 const listeners = new Set<() => void>();
@@ -46,13 +52,21 @@ function load(): Progress {
   } catch {
     // corrupted storage — start fresh
   }
-  cache = { visited: new Set(stored.visited), results: stored.results ?? {} };
+  cache = {
+    visited: new Set(stored.visited),
+    results: stored.results ?? {},
+    labsDone: new Set(stored.labsDone ?? []),
+  };
   return cache;
 }
 
 function persist(next: Progress) {
   cache = next;
-  const stored: Stored = { visited: [...next.visited], results: { ...next.results } };
+  const stored: Stored = {
+    visited: [...next.visited],
+    results: { ...next.results },
+    labsDone: [...next.labsDone],
+  };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
   listeners.forEach(l => l());
 }
@@ -88,4 +102,15 @@ export function recordQuizResult(path: string, score: number, total: number) {
 
 export function isPassed(result: QuizResult | undefined): boolean {
   return !!result && result.total > 0 && result.score / result.total >= PASS_RATIO;
+}
+
+export function toggleLabDone(key: string) {
+  const p = load();
+  const next = new Set(p.labsDone);
+  if (next.has(key)) {
+    next.delete(key);
+  } else {
+    next.add(key);
+  }
+  persist({ ...p, labsDone: next });
 }

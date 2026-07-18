@@ -11,6 +11,18 @@ import { cn } from '@/lib/utils';
 
 const DIFFICULTIES: Difficulty[] = ['basic', 'intermediate', 'advanced'];
 
+const DIFFICULTY_ACTIVE_CLASS: Record<Difficulty, string> = {
+  basic: 'border-success bg-success text-success-foreground hover:bg-success/90',
+  intermediate: 'border-warning bg-warning text-warning-foreground hover:bg-warning/90',
+  advanced: 'border-danger bg-danger text-danger-foreground hover:bg-danger/90',
+};
+
+const DIFFICULTY_INACTIVE_CLASS: Record<Difficulty, string> = {
+  basic: 'border-border text-muted-foreground hover:border-success/40 hover:text-success',
+  intermediate: 'border-border text-muted-foreground hover:border-warning/40 hover:text-warning',
+  advanced: 'border-border text-muted-foreground hover:border-danger/40 hover:text-danger',
+};
+
 interface QuestionFiltersProps {
   topics: Topic[];
 }
@@ -113,8 +125,8 @@ export function QuestionFilters({ topics }: QuestionFiltersProps) {
               className={cn(
                 'cursor-pointer capitalize',
                 activeDifficulty === difficulty
-                  ? 'border-accent bg-accent text-accent-foreground hover:bg-accent/90'
-                  : 'border-border text-muted-foreground hover:border-accent/40 hover:text-accent',
+                  ? DIFFICULTY_ACTIVE_CLASS[difficulty]
+                  : DIFFICULTY_INACTIVE_CLASS[difficulty],
               )}
             >
               {difficulty}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -42,12 +43,16 @@ export default function LocksDeadlocksPage() {
           When your logic is &quot;read the row, think, then write it&quot;, waiting for the
           implicit UPDATE lock is too late — you already read stale data. Lock at read time instead:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`BEGIN;
+        <CodeBlock
+          code={`BEGIN;
 SELECT balance FROM accounts WHERE id = 1 FOR UPDATE;
 -- exclusive row lock held; any other FOR UPDATE / UPDATE on this row waits
 -- ... decide in application code ...
 UPDATE accounts SET balance = balance - 800 WHERE id = 1;
-COMMIT;  -- lock released; the waiter wakes up and sees the NEW balance`}</pre>
+COMMIT;  -- lock released; the waiter wakes up and sees the NEW balance`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <code>FOR UPDATE</code> is the strongest of four row-lock modes. The weaker ones exist to
           reduce contention: <code>FOR NO KEY UPDATE</code> (what a non-key <code>UPDATE</code>{' '}
@@ -59,7 +64,8 @@ COMMIT;  -- lock released; the waiter wakes up and sees the NEW balance`}</pre>
           make sense.
         </p>
         <p>Django maps all of this onto one queryset method:</p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`with transaction.atomic():                       # FOR UPDATE requires a transaction
+        <CodeBlock
+          code={`with transaction.atomic():                       # FOR UPDATE requires a transaction
     account = Account.objects.select_for_update().get(id=account_id)
     account.balance -= 500
     account.save()
@@ -68,7 +74,10 @@ COMMIT;  -- lock released; the waiter wakes up and sees the NEW balance`}</pre>
 select_for_update(nowait=True)       # ... FOR UPDATE NOWAIT
 select_for_update(skip_locked=True)  # ... FOR UPDATE SKIP LOCKED
 select_for_update(no_key=True)       # ... FOR NO KEY UPDATE
-select_for_update(of=('self',))      # in a joined query, lock only this table's rows`}</pre>
+select_for_update(of=('self',))      # in a joined query, lock only this table's rows`}
+          language="python"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="What happens when the row is already locked?">
@@ -161,9 +170,13 @@ select_for_update(of=('self',))      # in a joined query, lock only this table's
           queues behind one long-running transaction, every subsequent query queues behind the ALTER
           — one migration statement freezes the whole table. The seatbelt is a lock timeout:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SET lock_timeout = '2s';
+        <CodeBlock
+          code={`SET lock_timeout = '2s';
 ALTER TABLE users ADD COLUMN preferences JSONB;
--- can't get the lock in 2s → the ALTER fails instead of blocking the world`}</pre>
+-- can't get the lock in 2s → the ALTER fails instead of blocking the world`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Which schema changes are instant vs. table-rewriting, and how to migrate safely under
           traffic, gets its own lesson — coming up in the migrations lesson. For now: never ship a
@@ -248,9 +261,13 @@ ALTER TABLE users ADD COLUMN preferences JSONB;
           <strong>Coupon double-spend</strong>: two requests both SELECT <code>used = false</code>,
           both apply the discount, both mark it used. Fix — put the check inside the write:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`UPDATE coupons SET used = true, used_by = $user_id
+        <CodeBlock
+          code={`UPDATE coupons SET used = true, used_by = $user_id
 WHERE code = $code AND used = false;
--- 0 rows updated → already redeemed; exactly one request wins`}</pre>
+-- 0 rows updated → already redeemed; exactly one request wins`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>Inventory oversell</strong>: 100 requests all read <code>stock_count = 1</code>{' '}
           and all decrement — stock hits −99. Same fix:{' '}
@@ -278,7 +295,8 @@ WHERE code = $code AND used = false;
           locks keyed by a <code>bigint</code> you choose — Postgres coordinates them but attaches
           no meaning to them:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT pg_advisory_lock(12345);            -- blocks until acquired (session-level)
+        <CodeBlock
+          code={`SELECT pg_advisory_lock(12345);            -- blocks until acquired (session-level)
 SELECT pg_try_advisory_lock(12345);        -- true/false immediately — never blocks
 SELECT pg_advisory_unlock(12345);          -- session locks survive COMMIT; release them!
 SELECT pg_advisory_xact_lock(12345);       -- auto-released at transaction end
@@ -286,7 +304,10 @@ SELECT pg_advisory_xact_lock(12345);       -- auto-released at transaction end
 -- one-cron-job-at-a-time, across every server sharing this database:
 SELECT pg_try_advisory_lock(hashtext('cron:daily-report')::bigint);
 -- false → another instance is running; exit quietly
--- true  → run the job, then pg_advisory_unlock(...)`}</pre>
+-- true  → run the job, then pg_advisory_unlock(...)`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <code>hashtext(&apos;some-name&apos;)</code> turns a readable job name into a stable key.
           The <code>try</code> variants are what you usually want in workers — skip, don&apos;t
@@ -302,7 +323,8 @@ SELECT pg_try_advisory_lock(hashtext('cron:daily-report')::bigint);
           Symptom: queries &quot;hang&quot;. First stop is <code>pg_stat_activity</code> plus the{' '}
           <code>pg_blocking_pids()</code> function, which does the hard pg_locks join for you:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`SELECT a.pid          AS blocked_pid,
+        <CodeBlock
+          code={`SELECT a.pid          AS blocked_pid,
        a.query        AS blocked_query,
        now() - a.query_start AS blocked_for,
        b.pid          AS blocking_pid,
@@ -311,7 +333,10 @@ SELECT pg_try_advisory_lock(hashtext('cron:daily-report')::bigint);
 FROM pg_stat_activity a
 JOIN pg_stat_activity b ON b.pid = ANY(pg_blocking_pids(a.pid))
 WHERE cardinality(pg_blocking_pids(a.pid)) > 0
-ORDER BY blocked_for DESC;`}</pre>
+ORDER BY blocked_for DESC;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Nine times out of ten the blocker&apos;s state is <code>idle in transaction</code> — a
           connection that took locks and went quiet. Waiting sessions show{' '}

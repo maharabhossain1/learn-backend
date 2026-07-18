@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -47,7 +48,8 @@ export default function DatabaseSecurityPage() {
           permissions you grant to login users. The production pattern is three group roles, each
           for one job:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- Group roles: permission sets, no LOGIN
+        <CodeBlock
+          code={`-- Group roles: permission sets, no LOGIN
 CREATE ROLE readonly_role  NOSUPERUSER NOCREATEDB NOCREATEROLE;  -- analytics, reporting
 CREATE ROLE app_role       NOSUPERUSER NOCREATEDB NOCREATEROLE;  -- the running app (most restricted)
 CREATE ROLE migration_role NOSUPERUSER NOCREATEDB NOCREATEROLE;  -- schema changes, deploy-time only
@@ -59,7 +61,10 @@ CREATE USER migration_user WITH PASSWORD '...' CONNECTION LIMIT 3;
 
 GRANT app_role       TO app_user;
 GRANT readonly_role  TO analytics_user;
-GRANT migration_role TO migration_user;`}</pre>
+GRANT migration_role TO migration_user;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           The rule that matters most: <strong>the app user must never be superuser</strong>.
           Superuser bypasses every permission check, every RLS policy, every column grant. The
@@ -80,13 +85,17 @@ GRANT migration_role TO migration_user;`}</pre>
           verbs on its tables plus sequence access (INSERTs need the sequence behind <code>id</code>
           ):
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE users, orders TO app_role;
+        <CodeBlock
+          code={`GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE users, orders TO app_role;
 GRANT USAGE, SELECT ON SEQUENCE users_id_seq, orders_id_seq TO app_role;
 GRANT SELECT ON TABLE users, orders TO readonly_role;
 
 -- Migration role gets DDL power:
 GRANT ALL ON ALL TABLES IN SCHEMA public TO migration_role;
-GRANT CREATE ON SCHEMA public TO migration_role;`}</pre>
+GRANT CREATE ON SCHEMA public TO migration_role;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Now the classic production bug: you deploy a migration that creates a new table.
           Deployment succeeds, and minutes later the app starts throwing{' '}
@@ -96,12 +105,16 @@ GRANT CREATE ON SCHEMA public TO migration_role;`}</pre>
           <strong>default privileges</strong> — a standing instruction applied to every future table
           a role creates:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`ALTER DEFAULT PRIVILEGES FOR ROLE migration_user IN SCHEMA public
+        <CodeBlock
+          code={`ALTER DEFAULT PRIVILEGES FOR ROLE migration_user IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_role;
 ALTER DEFAULT PRIVILEGES FOR ROLE migration_user IN SCHEMA public
     GRANT USAGE, SELECT ON SEQUENCES TO app_role;
 ALTER DEFAULT PRIVILEGES FOR ROLE migration_user IN SCHEMA public
-    GRANT SELECT ON TABLES TO readonly_role;`}</pre>
+    GRANT SELECT ON TABLES TO readonly_role;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Privileges can also go <strong>column-level</strong>. If <code>users</code> carries an{' '}
           <code>ssn</code> column, the analytics role doesn&apos;t need it:{' '}
@@ -113,10 +126,14 @@ ALTER DEFAULT PRIVILEGES FOR ROLE migration_user IN SCHEMA public
           your &quot;read-only&quot; intern account could create tables and functions — a privilege
           escalation vector (fixed by default only in Postgres 15+). Harden it explicitly:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+        <CodeBlock
+          code={`REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE CONNECT ON DATABASE mydb FROM PUBLIC;
 GRANT CONNECT ON DATABASE mydb TO app_role, readonly_role, migration_role;
-GRANT USAGE ON SCHEMA public TO app_role, readonly_role;`}</pre>
+GRANT USAGE ON SCHEMA public TO app_role, readonly_role;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           One more subtlety: grants don&apos;t restrain the <strong>table owner</strong> — the owner
           can always ALTER and DROP its own tables. Make <code>migration_user</code> the owner,
@@ -131,7 +148,8 @@ GRANT USAGE ON SCHEMA public TO app_role, readonly_role;`}</pre>
           table — even a query with no WHERE clause at all. That last property is the whole point:
           RLS catches the bug where a developer forgets the tenant filter.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+        <CodeBlock
+          code={`ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 -- RLS on + no policies = zero rows visible (except owner/superuser)
 
 CREATE POLICY tenant_isolation ON orders
@@ -143,13 +161,17 @@ CREATE POLICY tenant_isolation ON orders
 ALTER TABLE orders FORCE ROW LEVEL SECURITY;
 
 -- Policy columns must be indexed or every query becomes a scan:
-CREATE INDEX idx_orders_tenant ON orders (tenant_id);`}</pre>
+CREATE INDEX idx_orders_tenant ON orders (tenant_id);`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           The policy reads <code>current_setting(&apos;app.tenant_id&apos;)</code> — a custom GUC
           your app sets per request. In a multi-tenant Django SaaS, a middleware does it before any
           query runs:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`class TenantRLSMiddleware:
+        <CodeBlock
+          code={`class TenantRLSMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -163,7 +185,10 @@ CREATE INDEX idx_orders_tenant ON orders (tenant_id);`}</pre>
                 # With transaction-mode pooling (PgBouncer), use TRUE
                 # (SET LOCAL semantics) so the setting can't leak
                 # across pooled connections.
-        return self.get_response(request)`}</pre>
+        return self.get_response(request)`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           Step through two tenants sharing one table — and watch RLS absorb a forgotten WHERE
           clause:
@@ -224,12 +249,16 @@ CREATE INDEX idx_orders_tenant ON orders (tenant_id);`}</pre>
           <code>TYPE DATABASE USER ADDRESS METHOD</code>, and Postgres matches{' '}
           <strong>top-down, first match wins</strong> — order is load-bearing:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# TYPE   DATABASE     USER              ADDRESS         METHOD
+        <CodeBlock
+          code={`# TYPE   DATABASE     USER              ADDRESS         METHOD
 local    all          postgres                          peer
 hostssl  mydb         app_user          10.0.1.0/24     scram-sha-256
 hostssl  mydb         analytics_user    10.0.2.0/24     scram-sha-256
 hostssl  replication  replication_user  10.0.0.0/24     scram-sha-256
-host     all          all               0.0.0.0/0       reject`}</pre>
+host     all          all               0.0.0.0/0       reject`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           Read it top to bottom: local superuser via <code>peer</code> (the OS user must match the
           DB user — no password, but you must already be shelled into the server); the app only over
@@ -284,14 +313,18 @@ host     all          all               0.0.0.0/0       reject`}</pre>
           fails, which is exactly the failure an attacker would induce. Use <code>verify-full</code>{' '}
           and ship the CA cert with the app:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# settings.py
+        <CodeBlock
+          code={`# settings.py
 DATABASES['default']['OPTIONS'] = {
     'sslmode': 'verify-full',
     'sslrootcert': '/etc/ssl/certs/db-ca.crt',
 }
 
 # or via DATABASE_URL (dj-database-url):
-DATABASE_URL=postgresql://app_user:pass@db.example.com/mydb?sslmode=verify-full`}</pre>
+DATABASE_URL=postgresql://app_user:pass@db.example.com/mydb?sslmode=verify-full`}
+          language="python"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="Encryption at rest — the stolen-backup defense">
@@ -305,7 +338,8 @@ DATABASE_URL=postgresql://app_user:pass@db.example.com/mydb?sslmode=verify-full`
           <strong>pgcrypto column-level encryption</strong> for the highest-value PII, so even
           someone with table SELECT sees ciphertext without the key:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`CREATE EXTENSION pgcrypto;
+        <CodeBlock
+          code={`CREATE EXTENSION pgcrypto;
 
 INSERT INTO users (email, ssn_encrypted) VALUES (
   'user@example.com',
@@ -314,7 +348,10 @@ INSERT INTO users (email, ssn_encrypted) VALUES (
 
 SELECT pgp_sym_decrypt(ssn_encrypted::bytea,
        current_setting('app.encryption_key')) AS ssn
-FROM users WHERE id = 42;`}</pre>
+FROM users WHERE id = 42;`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           The key comes from the environment or a secrets manager (Vault, AWS Secrets Manager) and
           is set per connection with <code>set_config</code> — <strong>never hardcoded</strong>, or
@@ -353,7 +390,8 @@ FROM users WHERE id = 42;`}</pre>
           <code>role</code> (GRANT/REVOKE and role changes). For PCI-DSS or HIPAA compliance,
           auditors expect exactly this trail:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# postgresql.conf
+        <CodeBlock
+          code={`# postgresql.conf
 shared_preload_libraries = 'pgaudit'
 pgaudit.log = 'read, write, ddl, role'
 pgaudit.log_relation = on
@@ -361,7 +399,10 @@ pgaudit.log_relation = on
 # baseline log hygiene (even without pgaudit):
 log_connections = on
 log_disconnections = on
-log_min_duration_statement = 1000   # queries > 1s`}</pre>
+log_min_duration_statement = 1000   # queries > 1s`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           Be deliberate with <code>pgaudit.log_parameter</code>: it records the actual values in
           parameterized queries — great for forensics, but it can copy PII into your log files,

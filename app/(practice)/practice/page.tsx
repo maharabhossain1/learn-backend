@@ -51,21 +51,45 @@ export default async function PracticePage({ searchParams }: PracticePageProps) 
     getAttempts(),
   ]);
 
+  const solvedPercent =
+    progress.total > 0 ? Math.round((progress.solved / progress.total) * 100) : 0;
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Practice</h1>
-          <p className="text-sm text-muted-foreground">
-            Browse domains, pick a question, write SQL.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-5">
+        <div className="flex items-center gap-4">
+          <div
+            className="relative size-14 shrink-0 rounded-full"
+            style={{
+              background: `conic-gradient(var(--accent) ${solvedPercent * 3.6}deg, var(--muted) 0deg)`,
+            }}
+            aria-hidden
+          >
+            <div className="absolute inset-0.75 flex items-center justify-center rounded-full bg-card">
+              <span className="font-mono text-xs font-semibold text-accent">{solvedPercent}%</span>
+            </div>
+          </div>
+          <div>
+            <h1 className="text-2xl font-semibold">Practice</h1>
+            <p className="text-sm text-muted-foreground">
+              <span className="font-semibold text-success">{progress.solved}</span>
+              {' / '}
+              {progress.total} solved · Browse domains, pick a question, write SQL.
+            </p>
+          </div>
         </div>
         <ProgressPanel progress={progress} attempts={attemptsRes.results} />
       </div>
 
+      <div className="rounded-xl border border-border bg-card p-4">
+        <DomainBrowser domains={domainsRes.results} />
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-        <aside className="flex flex-col gap-5 rounded-xl border border-border bg-card p-4 lg:sticky lg:top-6 lg:self-start">
-          <DomainBrowser domains={domainsRes.results} />
+        <aside className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 lg:sticky lg:top-6 lg:self-start">
+          <span className="font-mono text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            Filters
+          </span>
           <Separator />
           <Suspense>
             <QuestionFilters topics={topicsRes.results} />

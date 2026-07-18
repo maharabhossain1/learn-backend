@@ -247,8 +247,8 @@ export function FirewallSim() {
                 className={cn(
                   'rounded-md border px-3 py-1.5 font-mono text-xs transition-colors',
                   packetIdx === i
-                    ? 'border-sky-400/50 bg-sky-500/10 text-sky-300'
-                    : 'border-border text-muted-foreground hover:border-sky-400/40 hover:text-foreground',
+                    ? 'border-info/50 bg-info/10 text-info'
+                    : 'border-border text-muted-foreground hover:border-info/40 hover:text-foreground',
                 )}
               >
                 {p.label}
@@ -312,7 +312,7 @@ export function FirewallSim() {
                   key={rule.id}
                   className={cn(
                     'border-b border-border/40 last:border-0 transition-colors',
-                    isCurrent && 'bg-yellow-500/10',
+                    isCurrent && 'bg-warning/10',
                     highlighted && rule.action === 'ACCEPT' && 'bg-accent/10',
                     highlighted && rule.action === 'DROP' && 'bg-destructive/10',
                   )}
@@ -327,9 +327,9 @@ export function FirewallSim() {
                       <span
                         className={
                           rule.proto === 'TCP'
-                            ? 'text-sky-300'
+                            ? 'text-info'
                             : rule.proto === 'UDP'
-                              ? 'text-purple-300'
+                              ? 'text-node-secondary'
                               : 'text-muted-foreground'
                         }
                       >

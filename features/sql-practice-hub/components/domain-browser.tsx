@@ -32,44 +32,50 @@ export function DomainBrowser({ domains }: DomainBrowserProps) {
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <span className="font-mono text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="mr-1 font-mono text-xs font-semibold tracking-wide text-muted-foreground uppercase">
         Domains
       </span>
-      <div className="flex flex-col gap-1">
-        {domains.map(domain => {
-          const isActive = activeDomain === domain.slug;
-          return (
-            <div
-              key={domain.slug}
+      {domains.map(domain => {
+        const isActive = activeDomain === domain.slug;
+        return (
+          <div
+            key={domain.slug}
+            className={cn(
+              'flex items-stretch overflow-hidden rounded-full border text-sm transition-colors',
+              isActive
+                ? 'border-accent bg-accent/10 text-accent'
+                : 'border-border text-muted-foreground',
+            )}
+          >
+            <button
+              type="button"
+              onClick={() => toggleDomain(domain.slug)}
+              aria-pressed={isActive}
+              title={`Filter by ${domain.name}`}
               className={cn(
-                'flex items-center gap-1 rounded-md border px-1.5 py-1 transition-colors',
-                isActive
-                  ? 'border-accent bg-accent/10 text-accent'
-                  : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground',
+                'flex min-w-0 items-center gap-1.5 py-1 pr-2.5 pl-3 transition-colors',
+                !isActive && 'hover:bg-muted/50 hover:text-foreground',
               )}
             >
-              <button
-                type="button"
-                onClick={() => toggleDomain(domain.slug)}
-                className="flex min-w-0 flex-1 items-center gap-2 rounded-sm px-1 py-0.5 text-left text-sm"
-              >
-                <Database className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{domain.name}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSchemaSlug(domain.slug)}
-                title={`View ${domain.name} schema`}
-                aria-label={`View ${domain.name} schema`}
-                className="shrink-0 rounded p-1 text-muted-foreground/70 transition-colors hover:text-accent"
-              >
-                <Network className="size-3.5" aria-hidden />
-              </button>
-            </div>
-          );
-        })}
-      </div>
+              <Database className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{domain.name}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSchemaSlug(domain.slug)}
+              title={`View ${domain.name} schema diagram`}
+              aria-label={`View ${domain.name} schema diagram`}
+              className={cn(
+                'flex shrink-0 items-center border-l px-2.5 transition-colors hover:bg-accent/15 hover:text-accent',
+                isActive ? 'border-accent/30' : 'border-border',
+              )}
+            >
+              <Network className="size-3.5" aria-hidden />
+            </button>
+          </div>
+        );
+      })}
 
       <SchemaErdDialog
         slug={schemaSlug}

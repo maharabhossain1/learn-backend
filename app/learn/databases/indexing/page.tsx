@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { BtreeExplorer } from '@/components/features/learn/btree-explorer';
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -126,14 +127,18 @@ export default function IndexingPage() {
           <strong>The catch</strong>: the query&apos;s WHERE clause must provably imply the index
           predicate <em>at plan time</em>. A parameterized query kills it:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- Uses the partial index (literal matches predicate):
+        <CodeBlock
+          code={`-- Uses the partial index (literal matches predicate):
 SELECT * FROM jobs WHERE status = 'pending' AND created_at < NOW();
 
 -- Does NOT use it — the planner can't prove $1 = 'pending':
 SELECT * FROM jobs WHERE status = $1 AND created_at < NOW();
 
 -- Fix: put the literal in the SQL text, parameterize the rest:
-SELECT * FROM jobs WHERE status = 'pending' AND created_at < $1;`}</pre>
+SELECT * FROM jobs WHERE status = 'pending' AND created_at < $1;`}
+          language="sql"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="Covering indexes and index-only scans">
@@ -226,7 +231,8 @@ SELECT * FROM jobs WHERE status = 'pending' AND created_at < $1;`}</pre>
           race, both SELECT no conflict, both INSERT) and unpreventable with UNIQUE (the time ranges
           differ). GiST enforces it atomically:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`CREATE EXTENSION IF NOT EXISTS btree_gist;
+        <CodeBlock
+          code={`CREATE EXTENSION IF NOT EXISTS btree_gist;
 
 CREATE TABLE bookings (
   room_id  INT NOT NULL,
@@ -236,7 +242,10 @@ CREATE TABLE bookings (
 -- same room (=) AND overlapping time (&&) → rejected at write time
 INSERT INTO bookings VALUES (1, '[2024-06-01 10:00, 2024-06-01 11:00)');
 INSERT INTO bookings VALUES (1, '[2024-06-01 10:30, 2024-06-01 11:30)');
--- ERROR: conflicting key value violates exclusion constraint`}</pre>
+-- ERROR: conflicting key value violates exclusion constraint`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Versus GIN: GiST is smaller and cheaper to update but generally slower to query, making it
           the pick for write-heavy full-text — and the <em>only</em> pick for ranges, spatial, and
@@ -376,7 +385,8 @@ INSERT INTO bookings VALUES (1, '[2024-06-01 10:30, 2024-06-01 11:30)');
           And audit what you already have — Postgres counts every index use, so unused indexes are
           measurable, not a matter of opinion:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- Unused indexes: pure write overhead, zero benefit
+        <CodeBlock
+          code={`-- Unused indexes: pure write overhead, zero benefit
 SELECT s.relname AS table_name, s.indexrelname AS index_name,
        s.idx_scan, pg_size_pretty(pg_relation_size(s.indexrelid)) AS wasted
 FROM pg_stat_user_indexes s
@@ -406,7 +416,10 @@ SELECT relname, pg_size_pretty(pg_relation_size(oid)) AS table_size,
        pg_size_pretty(pg_indexes_size(oid)) AS indexes_size
 FROM pg_class WHERE relkind = 'r'
   AND relnamespace = 'public'::regnamespace
-ORDER BY pg_indexes_size(oid) DESC LIMIT 20;`}</pre>
+ORDER BY pg_indexes_size(oid) DESC LIMIT 20;`}
+          language="sql"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="The indexing strategy — a workflow, not a vibe">
@@ -426,7 +439,8 @@ ORDER BY pg_indexes_size(oid) DESC LIMIT 20;`}</pre>
           <strong>5) and drop what isn&apos;t used</strong>, because every index is a write tax paid
           on every INSERT and UPDATE forever.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`-- Step 4/5: candidates for dropping — zero scans, sorted by wasted size
+        <CodeBlock
+          code={`-- Step 4/5: candidates for dropping — zero scans, sorted by wasted size
 SELECT s.relname          AS table_name,
        s.indexrelname     AS index_name,
        s.idx_scan,
@@ -437,7 +451,10 @@ WHERE s.idx_scan = 0
   AND NOT i.indisprimary AND NOT i.indisunique
 ORDER BY pg_relation_size(s.indexrelid) DESC;
 -- run after 1-2+ weeks of production traffic; on replicas, check
--- their stats too — an index may serve read replicas only`}</pre>
+-- their stats too — an index may serve read replicas only`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Then the loop repeats: query shapes drift as features ship, and the index set that was
           right last quarter quietly stops being right. The teams that treat this as a scheduled

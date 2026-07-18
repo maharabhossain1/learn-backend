@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -39,7 +40,8 @@ export default function MongodbQueriesIndexesPage() {
           appears changed — even fields you didn&apos;t touch, if their bytes moved — triggers index
           maintenance. Atomic update operators fix both:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# Bad — read-modify-write race + full document replacement
+        <CodeBlock
+          code={`# Bad — read-modify-write race + full document replacement
 doc = await streaks.find_one({"user_id": 1234})
 doc["current_streak"] += 1
 doc["total_days"] += 1
@@ -54,7 +56,10 @@ await streaks.update_one(
         "$max":  {"longest_streak": new_streak},   # only writes if larger
         "$push": {"history": {"$each": [entry], "$slice": -30}},  # keep last 30
     },
-)`}</pre>
+)`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           The operators worth memorizing: <code>$set</code> / <code>$unset</code> for fields,{' '}
           <code>$inc</code> / <code>$mul</code> / <code>$min</code> / <code>$max</code> for numbers,
@@ -82,7 +87,8 @@ await streaks.update_one(
           collection. Here is a real one — the weekly stats card in a Quran reading app, computed
           over <code>reading_events</code>:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`db.reading_events.aggregate([
+        <CodeBlock
+          code={`db.reading_events.aggregate([
   // Stage 1: filter to this user's events in the last 7 days
   { $match: {
       user_id: 1234,
@@ -103,13 +109,17 @@ await streaks.update_one(
   // Stage 4: most-read first, top 10
   { $sort: { verses_read: -1 } },
   { $limit: 10 }
-])`}</pre>
+])`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           And a harder one: batch streak calculation. To compute reading streaks you need, per user,
           the distinct calendar dates they read on — which means grouping twice, first by (user,
           date) to dedupe multiple sessions per day, then by user to collect the dates:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`db.reading_events.aggregate([
+        <CodeBlock
+          code={`db.reading_events.aggregate([
   { $match: { user_id: { $in: batch_user_ids } } },
   // Pass 1: one doc per (user, calendar date) — dedupes 5 sessions
   // on the same day into a single active date
@@ -129,7 +139,10 @@ await streaks.update_one(
       active_dates: { $push: "$_id.date" }
   }}
 ])
-// Walk active_dates in application code to find consecutive runs.`}</pre>
+// Walk active_dates in application code to find consecutive runs.`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           Note the <code>timezone</code> field in the date conversion: a streak that breaks at UTC
           midnight instead of the user&apos;s midnight is a bug report waiting to happen — a user in
@@ -225,7 +238,8 @@ await streaks.update_one(
           <code>$gte</code>, <code>$in</code> with ranges). Worked example — the reading-history
           screen: &quot;this user&apos;s events, newest first, from the last 30 days&quot;:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// Query:
+        <CodeBlock
+          code={`// Query:
 db.reading_events.find({
   user_id: 1234,                          // Equality
   timestamp: { $gte: thirtyDaysAgo }      // Range
@@ -235,12 +249,16 @@ db.reading_events.find({
 db.reading_events.createIndex({ user_id: 1, timestamp: -1 })
 // user_id pins one contiguous slice of the B-tree; within it, entries are
 // already in timestamp order — MongoDB walks the slice and stops. No sort
-// stage, docsExamined == nReturned.`}</pre>
+// stage, docsExamined == nReturned.`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           Now the counterexample everyone builds once. Add a range filter on a <em>different</em>{' '}
           field — &quot;long sessions only&quot; — and order the index wrong:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// Query: user's long sessions, newest first
+        <CodeBlock
+          code={`// Query: user's long sessions, newest first
 db.reading_events.find({
   user_id: 1234,                       // Equality
   duration_sec: { $gte: 600 }          // Range
@@ -257,7 +275,10 @@ db.reading_events.createIndex({ user_id: 1, duration_sec: 1, timestamp: -1 })
 db.reading_events.createIndex({ user_id: 1, timestamp: -1, duration_sec: 1 })
 // Walks the user's slice in timestamp order (sort is free), filtering
 // duration as it goes. Slightly more keys examined, zero sort memory,
-// and it streams — first page returns immediately.`}</pre>
+// and it streams — first page returns immediately.`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           Two more facts complete the picture. <strong>Prefix rule</strong>: an index on{' '}
           <code>{'{ a: 1, b: 1, c: 1 }'}</code> also serves queries on <code>{'{ a }'}</code> and{' '}
@@ -279,14 +300,18 @@ db.reading_events.createIndex({ user_id: 1, timestamp: -1, duration_sec: 1 })
           30-entry history array; if the home screen only needs two numbers, asking for the whole
           document wastes network, driver deserialization, and WiredTiger cache on every request:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# Bad — entire document, embedded history array and all
+        <CodeBlock
+          code={`# Bad — entire document, embedded history array and all
 doc = await streaks.find_one({"user_id": 1234})
 
 # Good — two integers over the wire
 doc = await streaks.find_one(
     {"user_id": 1234},
     {"current_streak": 1, "longest_streak": 1, "_id": 0},
-)`}</pre>
+)`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           The payoff: when{' '}
           <strong>every field in the filter and the projection lives in one index</strong>, MongoDB
@@ -306,7 +331,8 @@ doc = await streaks.find_one(
           Everything above is theory until <code>explain(&quot;executionStats&quot;)</code> confirms
           it. Three readings tell you almost everything:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`db.reading_events.find({ user_id: 1234, surah_slug: "al-kahf" })
+        <CodeBlock
+          code={`db.reading_events.find({ user_id: 1234, surah_slug: "al-kahf" })
   .explain("executionStats")
 
 // 1. winningPlan stage:
@@ -327,7 +353,10 @@ db.setProfilingLevel(1, { slowms: 100 })
 db.system.profile.find().sort({ ts: -1 }).limit(10)
 
 // And audit dead weight — indexes nothing uses (each one is a write tax):
-db.reading_events.aggregate([{ $indexStats: {} }])`}</pre>
+db.reading_events.aggregate([{ $indexStats: {} }])`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           The examined-vs-returned ratio is the same diagnostic you learned for Postgres in{' '}
           <Link href="/learn/databases/query-performance" className="text-primary underline">
@@ -353,7 +382,8 @@ db.reading_events.aggregate([{ $indexStats: {} }])`}</pre>
           create <em>one</em> client at application startup and share it; a client per request
           rebuilds the pool every time. Then set bounds:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`from pymongo import InsertOne
+        <CodeBlock
+          code={`from pymongo import InsertOne
 
 # One round trip, parallel on the server, survives partial failures
 ops = [InsertOne(e) for e in events]
@@ -366,7 +396,10 @@ client = AsyncIOMotorClient(
     minPoolSize=5,             # keep warm connections ready
     maxIdleTimeMS=30000,       # reap idle connections after 30s
     waitQueueTimeoutMS=5000,   # fail fast instead of queueing forever
-)`}</pre>
+)`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           <code>waitQueueTimeoutMS</code> is the one people skip and regret: without it, a slow
           query that exhausts the pool makes every other request queue silently until the upstream
@@ -430,7 +463,7 @@ client = AsyncIOMotorClient(
             label: 'Compare: skip(999980).limit(20)',
             detail:
               'The offset version of page 50,000: walk and discard 999,980 index entries, then return 20. Same result, ~50,000× the work — this is the request that times out during a traffic spike.',
-            tone: 'warn',
+            tone: 'danger',
           },
         ]}
       />
@@ -444,7 +477,8 @@ client = AsyncIOMotorClient(
           compound cursor: sort by <code>(created_at, _id)</code> and encode both in the cursor,
           with <code>_id</code> as the tiebreaker:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`async def get_page(user_id, cursor=None, limit=20):
+        <CodeBlock
+          code={`async def get_page(user_id, cursor=None, limit=20):
     query = {"user_id": user_id}
 
     if cursor:
@@ -465,7 +499,10 @@ client = AsyncIOMotorClient(
     return docs, next_cursor
 
 # The index must mirror filter + sort exactly:
-# db.reading_events.createIndex({ user_id: 1, created_at: -1, _id: -1 })`}</pre>
+# db.reading_events.createIndex({ user_id: 1, created_at: -1, _id: -1 })`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           The trade-off is honest: cursors can&apos;t jump to page 47, only forward (or backward
           with a reversed sort) — which is exactly what infinite scroll, feeds, and event logs need.

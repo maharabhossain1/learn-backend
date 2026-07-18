@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -114,7 +115,7 @@ export default function MongodbAtScalePage() {
             label: 'Primary crashes before replication',
             detail:
               'The primary dies with that oplog entry unreplicated. An election promotes a secondary that never received the write. When the old primary rejoins, it rolls back the orphaned write. The app got an ACK for data that no longer exists.',
-            tone: 'warn',
+            tone: 'danger',
           },
           {
             from: 'right',
@@ -143,7 +144,8 @@ export default function MongodbAtScalePage() {
           the primary, or use a <strong>causal session</strong> — reads in the session are
           guaranteed to observe the session&apos;s earlier writes, on whichever node serves them:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# Option 1: force the read-back onto the primary
+        <CodeBlock
+          code={`# Option 1: force the read-back onto the primary
 doc = await bookmarks.find_one(
     {"user_id": 1234},
     read_preference=ReadPreference.PRIMARY,
@@ -154,7 +156,10 @@ async with await client.start_session() as session:
     await bookmarks.insert_one(doc, session=session)
     result = await bookmarks.find_one(
         {"user_id": 1234}, session=session
-    )  # guaranteed to see the insert, even on a secondary`}</pre>
+    )  # guaranteed to see the insert, even on a secondary`}
+          language="python"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="Transactions: single-document atomicity is free — and usually enough">
@@ -166,7 +171,8 @@ async with await client.start_session() as session:
           if the reading streak, its counters, and its recent history live in one document, updating
           them together is atomic <em>for free</em>:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// Atomic: all three effects apply together or not at all
+        <CodeBlock
+          code={`// Atomic: all three effects apply together or not at all
 db.streaks.updateOne(
   { user_id: 1234 },
   {
@@ -174,7 +180,10 @@ db.streaks.updateOne(
     $inc: { total_reading_days: 1 },
     $max: { longest_streak: 15 }   // only updates if 15 > current value
   }
-)`}</pre>
+)`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           <strong>Multi-document transactions</strong> exist since MongoDB 4.0 and work the way
           you&apos;d expect — start a session, start a transaction, all-or-nothing commit. They cost
@@ -209,11 +218,15 @@ db.streaks.updateOne(
           essentially every hot query, or you&apos;ve bought N machines to run one machine&apos;s
           workload N times.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// Targeted — mongos routes to exactly ONE shard:
+        <CodeBlock
+          code={`// Targeted — mongos routes to exactly ONE shard:
 db.events.find({ user_id: 1234, type: "reading" })
 
 // Scatter-gather — no shard key in the filter, ALL shards hit:
-db.events.find({ surah: 18 })   // broadcast, merge, hope`}</pre>
+db.events.find({ surah: 18 })   // broadcast, merge, hope`}
+          language="javascript"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="Choosing a shard key — the decision you make once">
@@ -303,13 +316,17 @@ db.events.find({ surah: 18 })   // broadcast, merge, hope`}</pre>
           events, so it never touches warm data at all. On Atlas, Online Archive does the migration
           automatically off a date field; self-hosted, it&apos;s a nightly batch job:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`// Nightly job: move events older than 90 days to the warm collection
+        <CodeBlock
+          code={`// Nightly job: move events older than 90 days to the warm collection
 db.events.aggregate([
   { $match: { created_at: { $lt: ninetyDaysAgo } } },
   { $merge: { into: "events_warm", whenMatched: "keepExisting" } }
 ])
 // ...then delete them from hot (in throttled batches, not one giant deleteMany)
-db.events.deleteMany({ created_at: { $lt: ninetyDaysAgo } })`}</pre>
+db.events.deleteMany({ created_at: { $lt: ninetyDaysAgo } })`}
+          language="javascript"
+          className="mt-3"
+        />
         <p>
           Variants of the same idea: <strong>time-partitioned collections</strong> (
           <code>events_2026_06</code>, <code>events_2026_05</code>, …) where the app picks the
@@ -330,11 +347,15 @@ db.events.deleteMany({ created_at: { $lt: ninetyDaysAgo } })`}</pre>
           update, and delete as it happens — optionally filtered through an aggregation pipeline. No
           polling loop, no &quot;check for new rows every 5 seconds&quot; cron job:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`async def watch_events():
+        <CodeBlock
+          code={`async def watch_events():
     pipeline = [{"$match": {"operationType": "insert"}}]
     async with db.events.watch(pipeline) as stream:
         async for change in stream:
-            await process_new_event(change["fullDocument"])`}</pre>
+            await process_new_event(change["fullDocument"])`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           The use cases are the glue code of every real system: <strong>cache invalidation</strong>{' '}
           (a document changed → delete its Redis key, so invalidation can&apos;t be forgotten in
@@ -372,7 +393,8 @@ db.events.deleteMany({ created_at: { $lt: ninetyDaysAgo } })`}</pre>
           the default: new writes use the new shape; reads that encounter an old document upgrade it
           in place and save it back, so the collection migrates itself along the hot path:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`async def get_streak(user_id: int):
+        <CodeBlock
+          code={`async def get_streak(user_id: int):
     doc = await db.streaks.find_one({"user_id": user_id})
     if doc is None:
         return None
@@ -383,7 +405,10 @@ db.events.deleteMany({ created_at: { $lt: ninetyDaysAgo } })`}</pre>
             {"_id": doc["_id"]},
             {"$set": {"timezone": "UTC", "schema_version": 2}},
         )
-    return doc`}</pre>
+    return doc`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           Lazy migration never finishes on its own — documents nobody reads stay old forever — so
           pair it with a <strong>proactive background migration</strong>: a throttled batch job that
@@ -409,7 +434,8 @@ db.events.deleteMany({ created_at: { $lt: ninetyDaysAgo } })`}</pre>
           cheap; skipping any of them is how a Quran app&apos;s user emails end up in a public
           paste. Run the list against your cluster:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# MongoDB security hardening checklist
+        <CodeBlock
+          code={`# MongoDB security hardening checklist
 
 [ ] Auth ON: security.authorization: enabled in mongod.conf —
     it is NOT the default on self-hosted installs
@@ -425,7 +451,10 @@ db.events.deleteMany({ created_at: { $lt: ninetyDaysAgo } })`}</pre>
 [ ] Field-level encryption exists for PII: the client encrypts SSNs /
     payment fields before they reach the server — even a fully
     compromised mongod never sees plaintext
-[ ] Connection strings in env vars, never hardcoded; rotate credentials`}</pre>
+[ ] Connection strings in env vars, never hardcoded; rotate credentials`}
+          language="bash"
+          className="mt-3"
+        />
         <p>
           The RBAC line deserves emphasis because it&apos;s the one teams skip: if your API server
           connects as an admin, then any injection or dependency compromise in the app is a full

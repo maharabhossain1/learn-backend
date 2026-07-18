@@ -1,26 +1,141 @@
 @import 'tailwindcss';
 
-/* ── Design tokens — dark developer theme ───────────────────── */
+/* ───────────────────────────────────────────────────────────────
+   Design tokens — dark developer theme
+   Source of truth: dark-theme-tokens.html (style guide reference).
+
+   Every color in the app should resolve to one of these variables.
+   To retheme: duplicate this whole `:root` block under a selector
+   like `:root[data-theme="light"]`, swap the values, then flip
+   `data-theme` on <html>. Nothing else in the codebase needs to
+   change — components only ever consume the semantic names below
+   (via the `@theme inline` block, as Tailwind utilities).
+   ─────────────────────────────────────────────────────────────── */
 :root {
-  --background: oklch(0.208 0.042 265.75); /* slate-900 #0F172A */
-  --foreground: oklch(0.984 0.003 247.86); /* slate-50  #F8FAFC */
-  --primary: oklch(0.279 0.041 260.03); /* slate-800 #1E293B */
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.372 0.044 257.29); /* slate-700 #334155 */
-  --secondary-foreground: oklch(0.929 0.013 255.51);
-  --muted: oklch(0.252 0.043 262.8); /* #272F42 */
-  --muted-foreground: oklch(0.704 0.04 256.79); /* slate-400 */
-  --accent: oklch(0.723 0.219 149.58); /* green-500 #22C55E */
-  --accent-foreground: oklch(0.145 0.03 149);
-  --destructive: oklch(0.637 0.237 25.33); /* red-500 */
-  --border: oklch(0.372 0.044 257.29 / 55%);
-  --input: oklch(0.372 0.044 257.29);
-  --ring: oklch(0.723 0.219 149.58);
+  /* Surfaces */
+  --background: #12141c; /* page */
+  --card: #171a24;
+  --panel: #1e2230; /* nested panels inside cards (schema panels, quiz blocks) */
+  --popover: #262b3c; /* hover states, dropdowns, popovers */
+  --foreground: #e4e6ee;
+  --card-foreground: #e4e6ee;
+  --popover-foreground: #e4e6ee;
+
+  /* Text */
+  --muted-foreground: #a6acc2; /* secondary text, labels */
+  --text-muted: #6b7189; /* hints, timestamps, placeholders */
+  --text-disabled: #4a506b;
+
+  /* Borders / dividers */
+  --border: #2a2f42; /* default hairline */
+  --border-strong: #383f57; /* hover / emphasis */
+  --divider: #23273a; /* section separators */
+  --input: #2a2f42;
+  --scrim: rgba(10, 11, 16, 0.7); /* modal backdrop */
+
+  /* Chrome (buttons, generic UI fills — derived from the surface scale) */
+  --primary: #1e2230;
+  --primary-foreground: #e4e6ee;
+  --secondary: #262b3c;
+  --secondary-foreground: #e4e6ee;
+  --muted: #1e2230;
+
+  /* Accent — primary interactive color: links, focus, active icons, selection */
+  --accent: #7c9eff;
+  --accent-foreground: #0e1017;
+  --ring: #7c9eff;
+
+  /* Destructive action — the one place allowed full saturation (irreversibility) */
+  --destructive: #dc2626;
+  --destructive-foreground: #fef2f2;
+  --destructive-hover: #b91c1c;
+
+  /* Status — flat chip style (quiz feedback, inline states) */
+  --success: #4ade80;
+  --success-foreground: #052e16;
+  --warning: #fbbf24;
+  --warning-foreground: #3d2a05;
+  --danger: #f87171; /* softer than --destructive; for feedback, not irreversible actions */
+  --danger-foreground: #3b0a0a;
+  --info: #7c9eff;
+  --info-foreground: #1f2a3d;
+
+  /* Status — persistent left-border banner style (softer bg + tinted text) */
+  --banner-success-bg: #132a1f;
+  --banner-success-fg: #86efac;
+  --banner-success-border: #4ade80;
+  --banner-warning-bg: #2e2612;
+  --banner-warning-fg: #fcd34d;
+  --banner-warning-border: #fbbf24;
+  --banner-danger-bg: #2c1518;
+  --banner-danger-fg: #fca5a5;
+  --banner-danger-border: #f87171;
+  --banner-info-bg: #1f2a3d;
+  --banner-info-fg: #93b4ff;
+  --banner-info-border: #7c9eff;
+
+  /* Status badges (NEW / BETA / DEPRECATED pills) */
+  --badge-new-bg: #173d2c;
+  --badge-new-fg: #4ade80;
+  --badge-beta-bg: #3d3313;
+  --badge-beta-fg: #fbbf24;
+  --badge-deprecated-fg: #f87171;
+  --badge-deprecated-border: #6b3038;
+
+  /* Links */
+  --link: #7c9eff;
+  --link-hover: #9ab4ff;
+  --link-visited: #a78bfa;
+  --link-underline: #3a4160;
+  --link-visited-underline: #4a3f6b;
+
+  /* Network / diagram accents (OSI stack, sequence player, ERD) */
+  --node-primary: #7c9eff;
+  --node-secondary: #cbbff0;
+  --edge-idle: #3a4160;
+  --flow-active: #8fd9c4;
+
+  /* Code syntax — same 5 roles across every language */
+  --code-keyword: #7c9eff;
+  --code-type: #e3b15e;
+  --code-string: #8fd9c4;
+  --code-comment: #6b7189;
+  --code-identifier: #c5cae1;
+
+  /* Code block chrome — the CodeBlock component (gutter, diff, lint, tabs, copy) */
+  --codeblock-bg: #0d0f16;
+  --codeblock-bg-hover: #10121a;
+  --codeblock-border: #23273a;
+  --codeblock-border-hover: #383f57;
+  --codeblock-diff-add-bg: rgba(74, 222, 128, 0.08);
+  --codeblock-diff-add-border: #2f5c42;
+  --codeblock-diff-add-fg: #b8f0c8;
+  --codeblock-diff-add-marker: #4ade80;
+  --codeblock-diff-remove-bg: rgba(224, 75, 75, 0.08);
+  --codeblock-diff-remove-border: #a32d2d;
+  --codeblock-diff-remove-fg: #f0a0a0;
+  --codeblock-diff-remove-marker: #f87171;
+  --codeblock-highlight-bg: rgba(124, 134, 240, 0.08);
+  --codeblock-highlight-border: #4a54b8;
+  --codeblock-highlight-fg: #c7cbdb;
+  --codeblock-lint-error: #f87171;
+  --codeblock-lint-warning: #fbbf24;
+  --codeblock-gutter-bg: #0a0c12;
+  --codeblock-gutter-border: #1a1d27;
+  --codeblock-gutter-fg: #3a4160;
+  --codeblock-gutter-fg-hover: #6b7189;
+  --codeblock-tab-active-border: #7c86f0;
+  --codeblock-tab-active-fg: #c7cbdb;
+  --codeblock-tab-inactive-fg: #6b7189;
+  --codeblock-copy-fg: #6b7189;
+  --codeblock-copy-fg-hover: #a6acc2;
+  --codeblock-copy-fg-copied: #4ade80;
+
+  /* Skeleton loader */
+  --skeleton-base: #1e2230;
+  --skeleton-highlight: #262b3c;
+
   --radius: 8px;
-  --card: oklch(0.232 0.042 264); /* between slate-900 and 800 */
-  --card-foreground: oklch(0.984 0.003 247.86);
-  --popover: oklch(0.232 0.042 264);
-  --popover-foreground: oklch(0.984 0.003 247.86);
 }
 
 @theme inline {
@@ -32,16 +147,100 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-text-muted: var(--text-muted);
+  --color-text-disabled: var(--text-disabled);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-hover: var(--destructive-hover);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-divider: var(--divider);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-scrim: var(--scrim);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-panel: var(--panel);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+
+  --color-banner-success-bg: var(--banner-success-bg);
+  --color-banner-success-fg: var(--banner-success-fg);
+  --color-banner-success-border: var(--banner-success-border);
+  --color-banner-warning-bg: var(--banner-warning-bg);
+  --color-banner-warning-fg: var(--banner-warning-fg);
+  --color-banner-warning-border: var(--banner-warning-border);
+  --color-banner-danger-bg: var(--banner-danger-bg);
+  --color-banner-danger-fg: var(--banner-danger-fg);
+  --color-banner-danger-border: var(--banner-danger-border);
+  --color-banner-info-bg: var(--banner-info-bg);
+  --color-banner-info-fg: var(--banner-info-fg);
+  --color-banner-info-border: var(--banner-info-border);
+
+  --color-badge-new-bg: var(--badge-new-bg);
+  --color-badge-new-fg: var(--badge-new-fg);
+  --color-badge-beta-bg: var(--badge-beta-bg);
+  --color-badge-beta-fg: var(--badge-beta-fg);
+  --color-badge-deprecated-fg: var(--badge-deprecated-fg);
+  --color-badge-deprecated-border: var(--badge-deprecated-border);
+
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-link-visited: var(--link-visited);
+
+  --color-node-primary: var(--node-primary);
+  --color-node-secondary: var(--node-secondary);
+  --color-edge-idle: var(--edge-idle);
+  --color-flow-active: var(--flow-active);
+
+  --color-code-keyword: var(--code-keyword);
+  --color-code-type: var(--code-type);
+  --color-code-string: var(--code-string);
+  --color-code-comment: var(--code-comment);
+  --color-code-identifier: var(--code-identifier);
+
+  --color-codeblock-bg: var(--codeblock-bg);
+  --color-codeblock-bg-hover: var(--codeblock-bg-hover);
+  --color-codeblock-border: var(--codeblock-border);
+  --color-codeblock-border-hover: var(--codeblock-border-hover);
+  --color-codeblock-diff-add-bg: var(--codeblock-diff-add-bg);
+  --color-codeblock-diff-add-border: var(--codeblock-diff-add-border);
+  --color-codeblock-diff-add-fg: var(--codeblock-diff-add-fg);
+  --color-codeblock-diff-add-marker: var(--codeblock-diff-add-marker);
+  --color-codeblock-diff-remove-bg: var(--codeblock-diff-remove-bg);
+  --color-codeblock-diff-remove-border: var(--codeblock-diff-remove-border);
+  --color-codeblock-diff-remove-fg: var(--codeblock-diff-remove-fg);
+  --color-codeblock-diff-remove-marker: var(--codeblock-diff-remove-marker);
+  --color-codeblock-highlight-bg: var(--codeblock-highlight-bg);
+  --color-codeblock-highlight-border: var(--codeblock-highlight-border);
+  --color-codeblock-highlight-fg: var(--codeblock-highlight-fg);
+  --color-codeblock-lint-error: var(--codeblock-lint-error);
+  --color-codeblock-lint-warning: var(--codeblock-lint-warning);
+  --color-codeblock-gutter-bg: var(--codeblock-gutter-bg);
+  --color-codeblock-gutter-border: var(--codeblock-gutter-border);
+  --color-codeblock-gutter-fg: var(--codeblock-gutter-fg);
+  --color-codeblock-gutter-fg-hover: var(--codeblock-gutter-fg-hover);
+  --color-codeblock-tab-active-border: var(--codeblock-tab-active-border);
+  --color-codeblock-tab-active-fg: var(--codeblock-tab-active-fg);
+  --color-codeblock-tab-inactive-fg: var(--codeblock-tab-inactive-fg);
+  --color-codeblock-copy-fg: var(--codeblock-copy-fg);
+  --color-codeblock-copy-fg-hover: var(--codeblock-copy-fg-hover);
+  --color-codeblock-copy-fg-copied: var(--codeblock-copy-fg-copied);
+
+  --color-skeleton-base: var(--skeleton-base);
+  --color-skeleton-highlight: var(--skeleton-highlight);
+
   --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
@@ -77,7 +276,7 @@ h4 {
 }
 
 ::selection {
-  background: oklch(0.723 0.219 149.58 / 30%);
+  background: color-mix(in oklch, var(--accent) 30%, transparent);
 }
 
 /* ── Thin, themed scrollbar for small internal scroll regions ── */

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -33,13 +34,17 @@ export default function OrmPatternsPage() {
           the queryset: iterating it, calling <code>list()</code>, <code>len()</code>,{' '}
           <code>bool()</code>, slicing with a step, or serializing it in a template or DRF response.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`qs = Order.objects.filter(status="pending")   # no query yet
+        <CodeBlock
+          code={`qs = Order.objects.filter(status="pending")   # no query yet
 qs = qs.exclude(total=0).order_by("-created_at")  # still no query
 print(qs.query)          # inspect the SQL it *would* run — still no query
 first_page = qs[:20]     # LIMIT 20 added — STILL no query
 for order in first_page: # NOW it executes, and the results are cached
     ...
-for order in first_page: # second loop reuses the cache — no second query`}</pre>
+for order in first_page: # second loop reuses the cache — no second query`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           Two consequences. First: build querysets freely — filters compose into one WHERE clause,
           not one query each. Second: an evaluated queryset <strong>caches its results</strong>, so
@@ -120,7 +125,8 @@ for o in orders:
           all the parents at once, then stitches the objects together in Python. Two queries total —
           not 1 + N.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`Order.objects.select_related("customer", "customer__company")  # chained FKs: one bigger JOIN
+        <CodeBlock
+          code={`Order.objects.select_related("customer", "customer__company")  # chained FKs: one bigger JOIN
 Order.objects.prefetch_related("items")            # reverse FK: 2 queries
 Order.objects.prefetch_related("items__product")   # nested: 3 queries — items, then their products
 
@@ -128,7 +134,10 @@ Order.objects.prefetch_related("items__product")   # nested: 3 queries — items
 from django.db.models import Prefetch
 Order.objects.prefetch_related(
     Prefetch("items", queryset=Item.objects.select_related("product").filter(active=True))
-)`}</pre>
+)`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           Using the wrong one is itself a review finding:{' '}
           <code>prefetch_related(&apos;customer&apos;)</code> on an FK wastes a round trip where a
@@ -171,7 +180,8 @@ Order.objects.prefetch_related(
           it runs once per object in the list. Any field that reaches through a relation fires a
           query per row:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`class OrderSerializer(serializers.ModelSerializer):
+        <CodeBlock
+          code={`class OrderSerializer(serializers.ModelSerializer):
     customer_name = serializers.CharField(source="customer.name")  # N+1 if not select_related
     item_count = serializers.SerializerMethodField()
 
@@ -182,13 +192,17 @@ Order.objects.prefetch_related(
 class Post(models.Model):
     @property
     def comment_count(self):
-        return self.comments.count()      # innocent-looking, fires per access`}</pre>
+        return self.comments.count()      # innocent-looking, fires per access`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           The serializer and the property are the wrong place to fix it — they can&apos;t see the
           whole list. <strong>Fix it at the view&apos;s queryset</strong>, the one place that knows
           all the rows being rendered:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`class OrderViewSet(viewsets.ModelViewSet):
+        <CodeBlock
+          code={`class OrderViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         return (
             Order.objects.filter(user=self.request.user)
@@ -196,7 +210,10 @@ class Post(models.Model):
             .annotate(item_count=Count("items"))      # replaces the method field
         )
 
-# serializer: item_count = serializers.IntegerField(read_only=True)`}</pre>
+# serializer: item_count = serializers.IntegerField(read_only=True)`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           Review checklist version: any loop touching <code>.related_object</code>? Any{' '}
           <code>source=&apos;fk.field&apos;</code>? Any <code>SerializerMethodField</code> or model{' '}
@@ -236,7 +253,8 @@ class Post(models.Model):
           (per-row, GROUP BY) and <code>aggregate</code> (one result for the whole queryset) are the
           same thing:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# BAD: N+1 AND Python-side math
+        <CodeBlock
+          code={`# BAD: N+1 AND Python-side math
 totals = {}
 for c in Category.objects.all():
     totals[c.name] = sum(p.price for p in c.products.all())
@@ -247,7 +265,10 @@ Category.objects.annotate(total=Sum("products__price"), n=Count("products"))
 # One number for everything: aggregate
 Order.objects.filter(status="paid").aggregate(revenue=Sum("total"))
 # Conditional counting stays in SQL too:
-Category.objects.annotate(pricey=Count("products", filter=Q(products__price__gt=100)))`}</pre>
+Category.objects.annotate(pricey=Count("products", filter=Q(products__price__gt=100)))`}
+          language="python"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="Bulk operations — and what they silently skip">
@@ -256,11 +277,15 @@ Category.objects.annotate(pricey=Count("products", filter=Q(products__price__gt=
           transaction and WAL flush (lesson 05&apos;s 100× slowdown, in ORM form). The bulk family
           collapses these into single statements:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`User.objects.bulk_create(objs, batch_size=500)              # multi-row INSERT
+        <CodeBlock
+          code={`User.objects.bulk_create(objs, batch_size=500)              # multi-row INSERT
 User.objects.bulk_create(objs, ignore_conflicts=True)        # ON CONFLICT DO NOTHING
 User.objects.bulk_update(objs, fields=["status"], batch_size=500)
 Order.objects.filter(status="pending").update(status="cancelled")  # one UPDATE, no fetch
-Order.objects.filter(expired=True).delete()                  # one DELETE`}</pre>
+Order.objects.filter(expired=True).delete()                  # one DELETE`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           The caveat that fails code reviews: <strong>all of these bypass the model layer</strong>.{' '}
           <code>bulk_create</code>, <code>bulk_update</code>, and queryset <code>.update()</code>/
@@ -281,7 +306,8 @@ Order.objects.filter(expired=True).delete()                  # one DELETE`}</pre
           as before: never read-compute-write across statements when the database can do it
           atomically.
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# Atomic, single UPDATE under the row lock:
+        <CodeBlock
+          code={`# Atomic, single UPDATE under the row lock:
 Wallet.objects.filter(id=wid).update(balance=F("balance") - amount)
 
 # Need to VALIDATE before writing? Lock the row first:
@@ -290,7 +316,10 @@ with transaction.atomic():
     if wallet.balance < amount:
         raise InsufficientFunds()
     wallet.balance -= amount
-    wallet.save(update_fields=["balance"])`}</pre>
+    wallet.save(update_fields=["balance"])`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           Note that <code>select_for_update()</code> outside <code>transaction.atomic()</code>{' '}
           raises an error — a lock released at statement end would protect nothing. The second
@@ -313,7 +342,8 @@ with transaction.atomic():
           as a header; the server stores it on a column with a <strong>unique constraint</strong>{' '}
           and turns the create into a <code>get_or_create</code> on that key:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`class Order(models.Model):
+        <CodeBlock
+          code={`class Order(models.Model):
     idempotency_key = models.CharField(max_length=64, unique=True)
     ...
 
@@ -324,7 +354,10 @@ def create_order(request):
         defaults={...},   # the actual order data
     )
     return Response(OrderSerializer(order).data,
-                    status=201 if created else 200)`}</pre>
+                    status=201 if created else 200)`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           Same principle everywhere retries exist: a Celery payment task should{' '}
           <code>select_for_update()</code> the row and check{' '}
@@ -431,7 +464,8 @@ def create_order(request):
           <code>joinedload</code> folds the relation into a JOIN (Django&apos;s{' '}
           <code>select_related</code> — for many-to-one/one-to-one):
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`from sqlalchemy import select
+        <CodeBlock
+          code={`from sqlalchemy import select
 from sqlalchemy.orm import joinedload, selectinload
 
 # FK / many-to-one -> JOIN, one query (like select_related)
@@ -441,7 +475,10 @@ stmt = select(Order).options(joinedload(Order.customer)).limit(20)
 stmt = select(Order).options(selectinload(Order.items).selectinload(Item.product))
 
 result = await session.execute(stmt)
-orders = result.scalars().all()`}</pre>
+orders = result.scalars().all()`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           The async stack raises the stakes: under <code>AsyncSession</code>, lazy loading
           can&apos;t do implicit I/O from an attribute access, so touching an unloaded relation
@@ -466,7 +503,8 @@ orders = result.scalars().all()`}</pre>
           Prisma&apos;s eager loading is <code>include</code> (fetch the relation too) and{' '}
           <code>select</code> (fetch only named fields — Django&apos;s <code>only()</code>):
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`const orders = await prisma.order.findMany({
+        <CodeBlock
+          code={`const orders = await prisma.order.findMany({
   take: 20,
   include: { customer: true, items: { include: { product: true } } },
 });
@@ -484,7 +522,10 @@ await prisma.order.createMany({ data: rows, skipDuplicates: true });  // bulk IN
 await prisma.$transaction(async (tx) => {
   const w = await tx.wallet.findUniqueOrThrow({ where: { id } });
   ...
-});`}</pre>
+});`}
+          language="typescript"
+          className="mt-3"
+        />
         <p>
           Prisma has one genuinely distinctive weapon: a built-in <strong>dataloader</strong> that
           batches <code>findUnique</code> calls issued in the same event-loop tick into one{' '}

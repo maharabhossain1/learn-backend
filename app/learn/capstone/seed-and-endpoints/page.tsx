@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -149,7 +150,8 @@ export default function SeedAndEndpointsPage() {
           The contract from milestone 00, now with expected response shapes. These are what the
           mobile team codes against, so field names are load-bearing:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`GET /api/books/?category=&language=&sort=rating|recent   (paginated, 20/page)
+        <CodeBlock
+          code={`GET /api/books/?category=&language=&sort=rating|recent   (paginated, 20/page)
   {"count": 5000, "next": "...", "previous": null, "results": [
     {"id": 1, "title": "...", "slug": "...", "author_name": "...",
      "category": "hadith", "language": "ar",
@@ -175,7 +177,10 @@ GET  /api/me/progress/            [{"book_id": 1, "progress_pct": 42.0}, ...]
 GET  /api/me/streak/              {"current_streak_days": 6, "longest_streak_days": 21}
 
 GET /api/leaderboard/?period=week|month
-  [{"username": "reader_512", "total_seconds": 84210}, ...]  // top 20`}</pre>
+  [{"username": "reader_512", "total_seconds": 84210}, ...]  // top 20`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           Auth is DRF&apos;s <code>TokenAuthentication</code> —{' '}
           <code>rest_framework.authtoken</code> in <code>INSTALLED_APPS</code>, tokens minted in the

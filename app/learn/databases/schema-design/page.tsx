@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -14,9 +15,6 @@ export const metadata: Metadata = {
   description:
     'From requirements to production DDL: normalization by example, key and data-type choices, relationship patterns, and denormalization done deliberately.',
 };
-
-const preClass =
-  'mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed';
 
 export default function SchemaDesignPage() {
   return (
@@ -60,7 +58,8 @@ export default function SchemaDesignPage() {
           a checklist of redundancy smells. Start with a genuinely bad table — a course platform
           where someone exported a spreadsheet into Postgres:
         </p>
-        <pre className={preClass}>{`CREATE TABLE courses_bad (
+        <CodeBlock
+          code={`CREATE TABLE courses_bad (
     id INTEGER PRIMARY KEY,
     title VARCHAR(200),
     instructor_name VARCHAR(100),
@@ -70,7 +69,10 @@ export default function SchemaDesignPage() {
     category_description TEXT,
     students TEXT,   -- '104, 205, 317' — comma-separated IDs
     prices TEXT      -- 'BD:500, US:49.99' — per-country prices
-);`}</pre>
+);`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Changing an instructor&apos;s email means updating every course they teach. Finding
           &quot;all courses student 205 is enrolled in&quot; means string-parsing. Each normal form
@@ -85,7 +87,8 @@ export default function SchemaDesignPage() {
           index it, JOIN on it, count it, or enforce that the IDs exist. The fix is always the same
           — a list inside a row becomes rows in another table:
         </p>
-        <pre className={preClass}>{`-- students list  →  one row per enrollment
+        <CodeBlock
+          code={`-- students list  →  one row per enrollment
 CREATE TABLE enrollments (
     course_id  INTEGER NOT NULL REFERENCES courses(id),
     student_id INTEGER NOT NULL REFERENCES users(id),
@@ -99,7 +102,10 @@ CREATE TABLE course_pricing (
     country_code CHAR(2) NOT NULL,
     price        NUMERIC(10,2) NOT NULL,
     UNIQUE (course_id, country_code)
-);`}</pre>
+);`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           What 1NF removed: <strong>unqueryable multi-values</strong>. Now &quot;courses for student
           205&quot; is an indexed JOIN, and the database itself guarantees no student enrolls in the
@@ -116,7 +122,8 @@ CREATE TABLE course_pricing (
           The classic offender is an order-items table keyed on <code>(order_id, product_id)</code>{' '}
           that also carries product details:
         </p>
-        <pre className={preClass}>{`-- Violates 2NF: name and category depend on product_id ALONE,
+        <CodeBlock
+          code={`-- Violates 2NF: name and category depend on product_id ALONE,
 -- not on the (order_id, product_id) pair
 CREATE TABLE order_items_bad (
     order_id   INTEGER,
@@ -139,7 +146,10 @@ CREATE TABLE order_items (
     product_id INTEGER REFERENCES products(id),
     quantity   INTEGER,
     PRIMARY KEY (order_id, product_id)
-);`}</pre>
+);`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           What 2NF removed:{' '}
           <strong>the same product name copied into hundreds of order rows</strong>. Rename the
@@ -155,7 +165,8 @@ CREATE TABLE order_items (
           depends on <em>the instructor</em>, who is identified by a non-key column. That chain
           (course → instructor → email) is a transitive dependency:
         </p>
-        <pre className={preClass}>{`-- 3NF: instructor and category become their own entities
+        <CodeBlock
+          code={`-- 3NF: instructor and category become their own entities
 CREATE TABLE instructors (
     id    BIGSERIAL PRIMARY KEY,
     name  VARCHAR(100) NOT NULL,
@@ -178,7 +189,10 @@ CREATE TABLE courses (
 );
 
 CREATE INDEX idx_courses_instructor ON courses(instructor_id);
-CREATE INDEX idx_courses_category   ON courses(category_id);`}</pre>
+CREATE INDEX idx_courses_category   ON courses(category_id);`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           What 3NF removed: <strong>update anomalies</strong>. The instructor&apos;s email now
           exists in exactly one row. <strong>BCNF</strong> is a slightly stricter 3NF (every
@@ -306,7 +320,8 @@ CREATE INDEX idx_courses_category   ON courses(category_id);`}</pre>
           sensitive columns from a hot table. <strong>Many-to-many</strong> always means a junction
           table:
         </p>
-        <pre className={preClass}>{`CREATE TABLE enrollments (
+        <CodeBlock
+          code={`CREATE TABLE enrollments (
     student_id  BIGINT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
     course_id   BIGINT NOT NULL REFERENCES courses(id)  ON DELETE CASCADE,
     enrolled_at TIMESTAMPTZ DEFAULT now(),
@@ -315,7 +330,10 @@ CREATE INDEX idx_courses_category   ON courses(category_id);`}</pre>
 );
 -- PK gives you the student→courses index for free;
 -- the reverse direction needs its own:
-CREATE INDEX idx_enrollments_course ON enrollments(course_id);`}</pre>
+CREATE INDEX idx_enrollments_course ON enrollments(course_id);`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           Three junction-table rules: a uniqueness constraint on the pair, an explicit{' '}
           <code>ON DELETE</code> decision on both FKs (CASCADE, RESTRICT, or SET NULL — choosing is
@@ -354,11 +372,15 @@ CREATE INDEX idx_enrollments_course ON enrollments(course_id);`}</pre>
           <code>UNIQUE (email)</code> now blocks a deleted user&apos;s email from ever being reused.
           The fix is a <strong>partial unique index</strong>:
         </p>
-        <pre className={preClass}>{`CREATE UNIQUE INDEX uq_users_email_active
+        <CodeBlock
+          code={`CREATE UNIQUE INDEX uq_users_email_active
     ON users(email)
     WHERE deleted_at IS NULL;
 -- uniqueness applies only among live rows;
--- deleted rows keep their email but never block re-registration`}</pre>
+-- deleted rows keep their email but never block re-registration`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           And every query must remember <code>WHERE deleted_at IS NULL</code> — hide that behind a
           view or your ORM&apos;s default manager, or ghosts will haunt your listings.
@@ -403,7 +425,8 @@ CREATE INDEX idx_enrollments_course ON enrollments(course_id);`}</pre>
           maintained by an <code>AFTER INSERT OR UPDATE OR DELETE</code> trigger on{' '}
           <code>orders</code>:
         </p>
-        <pre className={preClass}>{`ALTER TABLE users ADD COLUMN order_count INTEGER DEFAULT 0;
+        <CodeBlock
+          code={`ALTER TABLE users ADD COLUMN order_count INTEGER DEFAULT 0;
 ALTER TABLE users ADD COLUMN total_spent NUMERIC(12,2) DEFAULT 0;
 
 CREATE OR REPLACE FUNCTION update_user_stats() RETURNS TRIGGER AS $$
@@ -425,7 +448,10 @@ $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER update_user_order_stats
     AFTER INSERT OR DELETE ON orders
-    FOR EACH ROW EXECUTE FUNCTION update_user_stats();`}</pre>
+    FOR EACH ROW EXECUTE FUNCTION update_user_stats();`}
+          language="sql"
+          className="mt-3"
+        />
         <p>
           <strong>2. Historical snapshots.</strong> <code>order_items</code> copies{' '}
           <code>product_name</code>, <code>product_sku</code>, and <code>unit_price</code> at

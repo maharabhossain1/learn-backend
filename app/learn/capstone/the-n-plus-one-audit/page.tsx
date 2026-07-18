@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
@@ -78,7 +79,8 @@ export default function TheNPlusOneAuditPage() {
           <strong>log all SQL in dev settings</strong>, for endpoints that are awkward to hit
           through a browser:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# settings/dev.py — django-debug-toolbar
+        <CodeBlock
+          code={`# settings/dev.py — django-debug-toolbar
 INSTALLED_APPS += ['debug_toolbar']
 MIDDLEWARE.insert(0, 'debug_toolbar.middleware.DebugToolbarMiddleware')
 INTERNAL_IPS = ['127.0.0.1']
@@ -99,7 +101,10 @@ LOGGING = {
     'loggers': {
         'django.db.backends': {'handlers': ['console'], 'level': 'DEBUG'},
     },
-}`}</pre>
+}`}
+          language="python"
+          className="mt-3"
+        />
         <p>
           One trap: <code>connection.queries</code> only records when <code>DEBUG=True</code>, and
           the toolbar only counts queries made during the request — a queryset evaluated lazily in

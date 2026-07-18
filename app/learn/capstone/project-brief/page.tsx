@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -187,7 +188,8 @@ export default function ProjectBriefPage() {
           contract for the whole project — every milestone builds, breaks, or speeds up something on
           this list, and the paths never change. Pin it somewhere visible:
         </p>
-        <pre className="mt-3 overflow-x-auto rounded-md border border-border bg-muted/40 px-4 py-3 font-mono text-xs leading-relaxed">{`# Maktabah API surface — the contract for all 10 milestones
+        <CodeBlock
+          code={`# Maktabah API surface — the contract for all 10 milestones
 
 GET    /api/books/?category=&language=&sort=rating|recent
        paginated list; each item includes avg_rating + review_count
@@ -212,7 +214,10 @@ GET    /api/leaderboard/?period=week|month
        top readers by seconds read
 
 GET    /api/search/?q=
-       books by title/author, typo-tolerant`}</pre>
+       books by title/author, typo-tolerant`}
+          language="plaintext"
+          className="mt-3"
+        />
         <p>
           Read it with a suspicious eye and you can already see where the bodies are buried.
           &quot;Each item includes avg_rating + review_count&quot; on a paginated list is an N+1
