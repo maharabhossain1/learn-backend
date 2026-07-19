@@ -83,6 +83,12 @@ export default async function QuestionPage({ params }: QuestionPageProps) {
             <p className="text-[15px] leading-relaxed whitespace-pre-wrap text-foreground">
               {question.prompt}
             </p>
+            {question.require_order && (
+              <p className="rounded-md border border-warning/30 bg-warning/10 px-2.5 py-1.5 font-mono text-xs text-warning">
+                Row order matters for this question — sort your result set to match what&apos;s
+                expected (e.g. with <code>ORDER BY</code>).
+              </p>
+            )}
             {question.hints.length > 0 && (
               <details className="rounded-md border border-border/60 px-2.5 py-1.5">
                 <summary className="cursor-pointer font-mono text-xs font-medium text-muted-foreground select-none">

@@ -77,6 +77,7 @@ export interface QuestionListItem {
 export interface QuestionDetail extends QuestionListItem {
   prompt: string;
   hints: string[];
+  require_order: boolean;
 }
 
 export interface SandboxRequest {
@@ -94,8 +95,10 @@ export interface SandboxSubmitResult {
   status: AttemptStatus;
   expected_row_count: number;
   actual_row_count: number;
+  expected_columns: string[];
   missing_rows: unknown[][];
   unexpected_rows: unknown[][];
+  order_mismatch: boolean;
 }
 
 export interface TopicProgress {
@@ -108,6 +111,7 @@ export interface Progress {
   solved: number;
   attempted: number;
   total: number;
+  streak: number;
   topics: Record<string, TopicProgress>;
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { TrendingUp } from 'lucide-react';
+import { Flame, TrendingUp } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -52,7 +52,7 @@ export function ProgressPanel({ progress, attempts }: ProgressPanelProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-3 gap-3 rounded-md border border-border bg-card p-4">
+        <div className="grid grid-cols-4 gap-3 rounded-md border border-border bg-card p-4">
           <div className="flex flex-col">
             <span className="text-2xl font-semibold text-success">{progress.solved}</span>
             <span className="text-xs text-muted-foreground">Solved / {progress.total}</span>
@@ -64,6 +64,20 @@ export function ProgressPanel({ progress, attempts }: ProgressPanelProps) {
           <div className="flex flex-col">
             <span className="text-2xl font-semibold text-accent">{solvedPercent}%</span>
             <span className="text-xs text-muted-foreground">Completion</span>
+          </div>
+          <div className="flex flex-col">
+            <span
+              className={cn(
+                'flex items-center gap-1 text-2xl font-semibold',
+                progress.streak > 0 ? 'text-warning' : 'text-muted-foreground',
+              )}
+            >
+              {progress.streak > 0 && <Flame className="size-4.5" aria-hidden />}
+              {progress.streak}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              Day streak{progress.streak > 0 ? '' : ' — solve one today'}
+            </span>
           </div>
         </div>
 

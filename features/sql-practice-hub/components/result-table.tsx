@@ -155,8 +155,15 @@ export function ResultTable({ result }: { result: SandboxResult }) {
     );
   }
 
-  const { status, expected_row_count, actual_row_count, missing_rows, unexpected_rows } =
-    result.data;
+  const {
+    status,
+    expected_row_count,
+    actual_row_count,
+    expected_columns,
+    missing_rows,
+    unexpected_rows,
+    order_mismatch,
+  } = result.data;
   const passed = status === 'pass';
 
   return (
@@ -190,6 +197,18 @@ export function ResultTable({ result }: { result: SandboxResult }) {
           expected {expected_row_count} rows, got {actual_row_count}
         </span>
       </motion.div>
+      {expected_columns.length > 0 && (
+        <p className="font-mono text-xs text-muted-foreground">
+          Expected columns: <span className="text-foreground">{expected_columns.join(', ')}</span>
+        </p>
+      )}
+      {order_mismatch && (
+        <p className="flex items-center gap-1.5 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 font-mono text-xs text-warning">
+          <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
+          Your result has the right rows, but not in the right order — this question requires an
+          exact match (check your <code>ORDER BY</code>).
+        </p>
+      )}
       <DiffTable title="Missing rows" kind="missing" rows={missing_rows} />
       <DiffTable title="Unexpected rows" kind="unexpected" rows={unexpected_rows} />
     </motion.div>

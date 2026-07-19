@@ -20,35 +20,44 @@ No test runner is configured yet.
 
 ## Architecture
 
-Next.js 16 App Router project. All source lives at the repo root — `@/*` is the import alias for the root.
+Next.js 16 App Router project with two distinct halves:
 
-**What this project is**: an interactive learning website for backend engineering. Lessons are visual and interactive (animated packet diagrams, clickable OSI layers, bit-flipping IP explorer) — not walls of text. Dark developer theme: slate background, green accent (`#22C55E`), JetBrains Mono headings + IBM Plex Sans body.
+1. **`app/learn/`** — a static, content-driven interactive lesson site (networking, databases, NoSQL, and a "Maktabah" capstone track). No backend; progress is tracked client-side in `localStorage`.
+2. **`(practice)` route group / `features/sql-practice-hub/`** — a live SQL practice tool backed by a separate Django REST API, gated behind NextAuth credential login.
 
-**Routing**
+All source lives at the repo root — `@/*` is the import alias for the root.
+
+### Lesson site (`app/learn/`)
 
 - `app/layout.tsx` — root layout (JetBrains Mono + IBM Plex Sans fonts, dark theme)
 - `app/page.tsx` — landing page with curriculum overview
 - `app/learn/layout.tsx` — sidebar shell for all lessons
-- `app/learn/networking/<slug>/page.tsx` — one lesson per route (server components; interactivity lives in client components)
+- `app/learn/<section>/<slug>/page.tsx` — one lesson per route (server components; interactivity lives in client components). Sections: `networking`, `databases`, `nosql`, `capstone`.
 - `config/curriculum.ts` — single source of truth for sections/lessons/nav; add a lesson here first, `ready: false` shows it as "coming soon"
+- `lib/progress.ts` — module-level external store (for `useSyncExternalStore`) persisting lesson visits, quiz results, and practice-lab completion to `localStorage`; sidebar and quiz components subscribe to it for live updates
+
+**Lesson page pattern**: `LessonHeader` → `ConceptBlock` prose interleaved with interactives → `KeyTakeaways` → `Quiz` (5–6 scenario-based questions, not definition recall) → `LessonPager`. Animations use the `motion` package (`motion/react`); always respect `prefers-reduced-motion` (handled globally in `globals.css`).
 
 **Components**
 
 - `components/ui/` — shadcn/ui primitives (Button, Card, Dialog, Input, Badge, Separator)
-- `components/features/learn/` — reusable lesson building blocks. Reuse these before creating new ones:
-  - `sequence-player.tsx` — animated packet-exchange diagram (used for TCP/TLS/UDP handshakes; works for any client↔server message flow)
-  - `osi-stack.tsx` — interactive OSI layers + encapsulation animation
-  - `binary-ip.tsx` — clickable-bit IP/CIDR explorer
-  - `header-diagram.tsx` — clickable protocol-header layout (32 bits per row; used for IPv4/TCP/UDP headers)
-  - `quiz.tsx` — "Check yourself" multiple-choice quiz with instant feedback; every lesson ends with one
-  - `lesson-header.tsx`, `concept-block.tsx`, `key-takeaways.tsx`, `compare-table.tsx` — lesson prose structure
+- `components/features/learn/` — reusable lesson building blocks. Reuse these before creating new ones (sequence diagrams, OSI stack, binary/subnet explorers, header diagrams, B-tree/MVCC/transaction visualizers, firewall/NAT/tunnel sims, quiz, code block, prose structure components)
 - `components/layout/` — `sidebar.tsx` (curriculum nav), `lesson-pager.tsx` (prev/next)
 
-**Lesson page pattern**: `LessonHeader` → `ConceptBlock` prose interleaved with interactives → `KeyTakeaways` → `Quiz` (5–6 scenario-based questions, not definition recall) → `LessonPager`. Animations use the `motion` package (`motion/react`); always respect `prefers-reduced-motion` (handled globally in `globals.css`).
+### SQL Practice Hub (`features/sql-practice-hub/`, `app/(practice)/practice/`, `app/login/`)
 
-**Config & types**
+- `features/sql-practice-hub/auth.ts` — NextAuth config; `Credentials` provider calls the Django API's `/auth-token/` endpoint and stores the returned token on the JWT/session (`session.user.token`)
+- `proxy.ts` (Next.js middleware) — redirects unauthenticated requests away from `/practice/:path*` to `/login`
+- `features/sql-practice-hub/api-client.ts` — `server-only` module; every call reads the session token via `auth()` and sends `Authorization: Token <token>` to `SQL_PRACTICE_HUB_API_URL`. All data fetching for this feature goes through this client (or `actions.ts` for mutations) — never fetch the Django API directly from a component.
+- `features/sql-practice-hub/types.ts` — shapes returned by the Django API (domains, topics, questions, sandbox run/submit results, progress, attempts)
+- `features/sql-practice-hub/components/` — CodeMirror-based SQL editor, question list/filters/workspace, schema ERD dialog (built on `@xyflow/react` + `@dagrejs/dagre`), progress panel
+- `features/sql-practice-hub/topic-lessons.ts` — maps practice-hub topics back to `app/learn` lesson slugs, so a question can link to its related lesson
 
-- `config/env.ts` — Zod-validated `process.env`; extend the schema here before adding new env vars, then import `env` from this file (never read `process.env` directly)
+See `FRONTEND_API_GUIDE.md` and `SRS_SQL_Practice_Hub.md` for the Django API contract this feature depends on.
+
+### Config & types (shared)
+
+- `config/env.ts` — Zod-validated `process.env` (`SQL_PRACTICE_HUB_API_URL`, `AUTH_SECRET`, etc.); extend the schema here before adding new env vars, then import `env` from this file (never read `process.env` directly)
 - `config/site.ts` — static site-wide constants
 - `types/api.types.ts` — `ApiResponse<T>` and `ApiError` shared types
 - `types/ui.types.ts` — shared UI prop types
@@ -58,7 +67,7 @@ Next.js 16 App Router project. All source lives at the repo root — `@/*` is th
 Use these skills when working in this project:
 
 | Skill                         | Invoke                         | When to use                                                                       |
-| ----------------------------- | ------------------------------ | --------------------------------------------------------------------------------- |
+| ----------------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
 | `vercel-react-best-practices` | `/vercel-react-best-practices` | React patterns, hooks, component design, performance in Next.js                   |
 | `vercel-composition-patterns` | `/vercel-composition-patterns` | Component composition, layout patterns, Server vs Client Component decisions      |
 | `ui-ux-pro-max`               | `/ui-ux-pro-max`               | UI/UX design, building or reviewing components, color/typography, shadcn/ui usage |
