@@ -32,8 +32,8 @@ export default function GrpcPage() {
           stubs in whatever language you need. The client calls a method that looks local; under the
           hood, it serializes arguments into Protobuf bytes, opens an HTTP/2 stream, and sends them
           to the server. The server deserializes, runs the handler, serializes the reply, and sends
-          it back. From the caller's perspective it's a function call. From the network's
-          perspective it's a single HTTP/2 stream.
+          it back. From the caller&apos;s perspective it&apos;s a function call. From the
+          network&apos;s perspective it&apos;s a single HTTP/2 stream.
         </p>
         <p>
           That framing matters because{' '}
@@ -47,11 +47,11 @@ export default function GrpcPage() {
 
       <ConceptBlock title="Protobuf: the wire format most people never read">
         <p>
-          JSON is text. Protobuf is binary. But the interesting difference isn't "binary is smaller"
-          — it's <strong>how Protobuf encodes field identity</strong>. Every field in your{' '}
-          <code>.proto</code> gets a <strong>field number</strong>, and the wire format only sends
-          that number, not the field name. A field named <code>user_email</code> with number{' '}
-          <code>3</code> is transmitted as the bytes for <code>3</code>, not the string{' '}
+          JSON is text. Protobuf is binary. But the interesting difference isn&apos;t &quot;binary
+          is smaller&quot; — it&apos;s <strong>how Protobuf encodes field identity</strong>. Every
+          field in your <code>.proto</code> gets a <strong>field number</strong>, and the wire
+          format only sends that number, not the field name. A field named <code>user_email</code>{' '}
+          with number <code>3</code> is transmitted as the bytes for <code>3</code>, not the string{' '}
           <code>&quot;user_email&quot;</code>. This has three consequences most tutorials skip:
         </p>
         <p>
@@ -67,9 +67,9 @@ export default function GrpcPage() {
         </p>
         <p>
           <strong>3. Unknown fields are preserved, not dropped.</strong> A client built against
-          proto v1 receiving a v2 message with new fields it doesn't know will hold those bytes
+          proto v1 receiving a v2 message with new fields it doesn&apos;t know will hold those bytes
           opaque. If it then re-serializes the message (e.g., in a proxy), those fields survive.
-          JSON parsers usually silently discard unknown keys. Protobuf doesn't — this is what
+          JSON parsers usually silently discard unknown keys. Protobuf doesn&apos;t — this is what
           enables rolling upgrades.
         </p>
         <p>
@@ -94,9 +94,9 @@ export default function GrpcPage() {
         <p>
           <strong>Server streaming</strong> (<code>rpc List(Filter) returns (stream Item)</code>):
           one request, a stream of responses. The client sends a single message; the server replies
-          with N messages and then closes. This is the right shape for "give me all records matching
-          X" where the result set is large — you start getting results before the server is done,
-          and the client can stop early.
+          with N messages and then closes. This is the right shape for &quot;give me all records
+          matching X&quot; where the result set is large — you start getting results before the
+          server is done, and the client can stop early.
         </p>
         <p>
           <strong>Client streaming</strong> (<code>rpc Upload(stream Chunk) returns (Summary)</code>
@@ -114,7 +114,7 @@ export default function GrpcPage() {
           The decision rule: <strong>if both sides send exactly one message, use unary</strong>.
           Everything else is a performance or latency trade-off. Streaming requires the client and
           server to stay connected for the lifetime of the stream — if the connection drops, you
-          restart from scratch unless you've built your own resume logic.
+          restart from scratch unless you&apos;ve built your own resume logic.
         </p>
       </ConceptBlock>
 
@@ -189,7 +189,7 @@ export default function GrpcPage() {
           a <code>RetryInfo</code> telling the client exactly how long to wait. A{' '}
           <code>BAD_REQUEST</code> can carry a <code>FieldViolation</code> list. REST returns error
           JSON with no standard schema; gRPC errors carry typed, schema-enforced detail objects.
-          Most teams don't use this — it's the most underused feature.
+          Most teams don&apos;t use this — it&apos;s the most underused feature.
         </p>
       </ConceptBlock>
 
@@ -197,22 +197,23 @@ export default function GrpcPage() {
         <p>
           Every gRPC call should have a <strong>deadline</strong>: an absolute timestamp by which
           the entire RPC must complete. The client sets it; it propagates automatically through the
-          call chain if you're using gRPC's context machinery. When the deadline expires, the client
-          cancels, the server sees cancellation, and any downstream calls the server is making also
-          get cancelled.
+          call chain if you&apos;re using gRPC&apos;s context machinery. When the deadline expires,
+          the client cancels, the server sees cancellation, and any downstream calls the server is
+          making also get cancelled.
         </p>
         <p>
-          This is the killer feature REST doesn't have out of the box. In a microservice chain where
-          service A calls B calls C, if A's client times out, without cancellation propagation B and
-          C keep doing work that will never be delivered. They consume CPU, hold DB connections, and
-          produce load with no business value. With deadline propagation, when A cancels, B's gRPC
-          call to C is immediately cancelled too. The whole tree stops.
+          This is the killer feature REST doesn&apos;t have out of the box. In a microservice chain
+          where service A calls B calls C, if A&apos;s client times out, without cancellation
+          propagation B and C keep doing work that will never be delivered. They consume CPU, hold
+          DB connections, and produce load with no business value. With deadline propagation, when A
+          cancels, B&apos;s gRPC call to C is immediately cancelled too. The whole tree stops.
         </p>
         <p>
           The rule: <strong>always set a deadline, never set a timeout</strong>. Timeouts are
-          relative ("5 seconds from now"). They reset at every hop, so a chain of services each with
-          a 5-second timeout can take 25 seconds. A deadline is absolute — it's propagated as an
-          absolute timestamp, and every service in the chain sees the same countdown.
+          relative (&quot;5 seconds from now&quot;). They reset at every hop, so a chain of services
+          each with a 5-second timeout can take 25 seconds. A deadline is absolute — it&apos;s
+          propagated as an absolute timestamp, and every service in the chain sees the same
+          countdown.
         </p>
       </ConceptBlock>
 
@@ -221,7 +222,7 @@ export default function GrpcPage() {
           This is the most operationally important thing in this lesson. gRPC runs over HTTP/2,
           which multiplexes many RPCs over a single TCP connection. Once a client establishes a
           connection to a server, all RPCs go over that one connection. A standard L4 load balancer
-          (TCP-level) only sees one connection per client — it can't distribute individual RPCs
+          (TCP-level) only sees one connection per client — it can&apos;t distribute individual RPCs
           across backend instances.
         </p>
         <p>
@@ -248,7 +249,7 @@ export default function GrpcPage() {
           sufficient for internal services.
         </p>
         <p>
-          What doesn't work: putting gRPC behind a standard AWS ALB (which is HTTP/2-aware but
+          What doesn&apos;t work: putting gRPC behind a standard AWS ALB (which is HTTP/2-aware but
           terminates per-stream, not per-request in older configurations) without verifying it
           distributes at the stream level. Always verify with a load test.
         </p>
@@ -264,8 +265,8 @@ export default function GrpcPage() {
         <p>
           The key difference from HTTP middleware: gRPC interceptors have typed access to the
           request and response objects, not raw bytes. A logging interceptor can log the actual
-          proto fields, not just "POST /v1/users" and a byte count. This is where schema-first pays
-          off.
+          proto fields, not just &quot;POST /v1/users&quot; and a byte count. This is where
+          schema-first pays off.
         </p>
         <p>
           Most gRPC ecosystem libraries (go-grpc-middleware, grpc-interceptor) give you chains of
@@ -307,13 +308,13 @@ export default function GrpcPage() {
       <ConceptBlock title="When gRPC hurts you">
         <p>
           gRPC is the right default for <strong>internal service-to-service communication</strong>{' '}
-          where you control both ends, you want schema enforcement, and you're on an internal
-          network. It's the wrong choice in three common situations:
+          where you control both ends, you want schema enforcement, and you&apos;re on an internal
+          network. It&apos;s the wrong choice in three common situations:
         </p>
         <p>
-          <strong>Public APIs.</strong> Your consumers can't run grpcurl. REST with OpenAPI gives
-          them curl, Postman, and any HTTP client. gRPC-Web exists but it requires a proxy and adds
-          complexity your public consumers shouldn't need to understand.
+          <strong>Public APIs.</strong> Your consumers can&apos;t run grpcurl. REST with OpenAPI
+          gives them curl, Postman, and any HTTP client. gRPC-Web exists but it requires a proxy and
+          adds complexity your public consumers shouldn&apos;t need to understand.
         </p>
         <p>
           <strong>Small teams moving fast.</strong> Protobuf schemas, code generation, and stub
@@ -322,10 +323,10 @@ export default function GrpcPage() {
           Protobuf only pays off at scale, with multiple teams.
         </p>
         <p>
-          <strong>Anywhere you don't control both the client and server.</strong> Webhooks, mobile
-          SDKs with long release cycles, third-party integrations — REST is more forgiving of schema
-          drift. gRPC's strength (strict contracts) becomes a deployment coordination burden when
-          you can't update both sides together.
+          <strong>Anywhere you don&apos;t control both the client and server.</strong> Webhooks,
+          mobile SDKs with long release cycles, third-party integrations — REST is more forgiving of
+          schema drift. gRPC&apos;s strength (strict contracts) becomes a deployment coordination
+          burden when you can&apos;t update both sides together.
         </p>
       </ConceptBlock>
 

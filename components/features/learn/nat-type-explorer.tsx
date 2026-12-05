@@ -61,8 +61,6 @@ const NAT_TYPES: Record<
   },
 };
 
-const STEPS: { from: string; to: string; label: string; reverse?: boolean }[] = [];
-
 export function NatTypeExplorer() {
   const [selected, setSelected] = useState<NatType>('full-cone');
   const [key, setKey] = useState(0);

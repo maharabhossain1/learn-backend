@@ -111,7 +111,7 @@ export default function NatFirewallsPage() {
         <p>
           Not all NATs behave the same when creating port mappings. This is the taxonomy that
           determines whether two NATed peers can connect directly — and why WebRTC needs STUN, TURN,
-          and ICE instead of just "try connecting":
+          and ICE instead of just &quot;try connecting&quot;:
         </p>
         <p>
           <strong>Full cone NAT:</strong> the router maps an internal address (IP:port) to one

@@ -36,9 +36,9 @@ export default function WebSocketPage() {
           WebSocket, not just blindly accepting upgrade headers. The client sends a random
           base64-encoded 16-byte nonce in <code>Sec-WebSocket-Key</code>. The server concatenates it
           with a fixed GUID (<code>258EAFA5-E914-47DA-95CA-C5AB0DC85B11</code>), SHA-1 hashes the
-          result, and base64-encodes the hash into <code>Sec-WebSocket-Accept</code>. This isn't
-          security — it's a proof that the server was built for WebSocket, not accidentally
-          accepting upgrades.
+          result, and base64-encodes the hash into <code>Sec-WebSocket-Accept</code>. This
+          isn&apos;t security — it&apos;s a proof that the server was built for WebSocket, not
+          accidentally accepting upgrades.
         </p>
       </ConceptBlock>
 
@@ -118,9 +118,9 @@ export default function WebSocketPage() {
           researchers showed that a malicious JavaScript could open a raw socket to a proxy server,
           carefully craft bytes that looked like an HTTP request to the proxy, and trick the proxy
           into caching a poisoned response for a legitimate URL. Random masking makes it impossible
-          to craft a predictable byte sequence — an attacker can't control what the XORed bytes look
-          like to an intermediary. Server-to-client frames don't need masking because the server is
-          trusted and intermediaries are downstream.
+          to craft a predictable byte sequence — an attacker can&apos;t control what the XORed bytes
+          look like to an intermediary. Server-to-client frames don&apos;t need masking because the
+          server is trusted and intermediaries are downstream.
         </p>
         <p>
           <strong>Payload length encoding:</strong> 7 bits, but with two extension cases. If the
@@ -203,8 +203,8 @@ export default function WebSocketPage() {
         <p>
           In practice, the <strong>server sends pings</strong> to detect dead clients. If a client
           disconnects without sending a CLOSE frame (process killed, network dropped), the server
-          finds out only when a ping gets no pong. Set your ping interval below your load balancer's
-          idle timeout — if the LB drops idle connections after 60s, ping every 30s.
+          finds out only when a ping gets no pong. Set your ping interval below your load
+          balancer&apos;s idle timeout — if the LB drops idle connections after 60s, ping every 30s.
         </p>
         <p>
           Applications sometimes implement their own heartbeat at the application layer (a JSON{' '}
@@ -223,14 +223,14 @@ export default function WebSocketPage() {
           <code>1000</code> Normal closure — intended by both sides. <code>1001</code> Going away —
           browser tab closed, server shutting down. <code>1002</code> Protocol error — spec
           violation. <code>1003</code> Unsupported data — got binary when expecting text.{' '}
-          <code>1006</code> Abnormal closure — <strong>this one is special</strong>: it's not
-          actually sent on the wire. It's a synthetic code used by WebSocket APIs to report that the
-          underlying connection was closed without a proper CLOSE handshake (network failure,
-          process crash). If your client logs see 1006 frequently, investigate idle timeouts or
-          server crashes, not application logic. <code>1007</code> Invalid UTF-8 in a text frame.{' '}
-          <code>1008</code> Policy violation (auth failure, rate limit). <code>1009</code> Message
-          too large. <code>1011</code> Server internal error. <code>4000–4999</code>{' '}
-          Application-defined — use these for your own close reasons.
+          <code>1006</code> Abnormal closure — <strong>this one is special</strong>: it&apos;s not
+          actually sent on the wire. It&apos;s a synthetic code used by WebSocket APIs to report
+          that the underlying connection was closed without a proper CLOSE handshake (network
+          failure, process crash). If your client logs see 1006 frequently, investigate idle
+          timeouts or server crashes, not application logic. <code>1007</code> Invalid UTF-8 in a
+          text frame. <code>1008</code> Policy violation (auth failure, rate limit).{' '}
+          <code>1009</code> Message too large. <code>1011</code> Server internal error.{' '}
+          <code>4000–4999</code> Application-defined — use these for your own close reasons.
         </p>
       </ConceptBlock>
 
@@ -260,8 +260,8 @@ export default function WebSocketPage() {
         <p>
           WebSocket connections are long-lived. Unlike HTTP where any server can handle any request,
           a WebSocket connection is pinned to one server process for its entire lifetime. This means
-          naive round-robin load balancing doesn't work for stateful WebSocket logic — if the client
-          reconnects and lands on a different server, it loses whatever state was in memory.
+          naive round-robin load balancing doesn&apos;t work for stateful WebSocket logic — if the
+          client reconnects and lands on a different server, it loses whatever state was in memory.
         </p>
         <p>Two approaches:</p>
         <p>
@@ -291,19 +291,19 @@ export default function WebSocketPage() {
         <p>
           The server receives an <code>Origin</code> header — the page that initiated the
           connection. <strong>Your server must validate the Origin header</strong> and reject
-          connections from unexpected origins. If you don't, a malicious website can connect to your
-          WebSocket server in your user's browser and send messages authenticated with their cookies
-          (because cookies are sent automatically). This is CSRF via WebSocket.
+          connections from unexpected origins. If you don&apos;t, a malicious website can connect to
+          your WebSocket server in your user&apos;s browser and send messages authenticated with
+          their cookies (because cookies are sent automatically). This is CSRF via WebSocket.
         </p>
         <p>
           Always use <code>wss://</code> (WebSocket over TLS) in production. <code>ws://</code> is
           plaintext — any network intermediary can read or modify frames. This matters especially
-          because <strong>the WebSocket masking discussed above is not encryption</strong> — it's a
-          fixed XOR. Anyone with the key (transmitted in plaintext in the frame header) can unmask
-          the payload instantly.
+          because <strong>the WebSocket masking discussed above is not encryption</strong> —
+          it&apos;s a fixed XOR. Anyone with the key (transmitted in plaintext in the frame header)
+          can unmask the payload instantly.
         </p>
         <p>
-          Authentication: WebSocket doesn't support custom headers during the browser upgrade
+          Authentication: WebSocket doesn&apos;t support custom headers during the browser upgrade
           handshake (you can set headers in Node.js WebSocket clients but not from browsers). The
           two patterns: authenticate via a short-lived token in the URL query string (visible in
           logs — rotate quickly), or validate the session cookie during the handshake and store the

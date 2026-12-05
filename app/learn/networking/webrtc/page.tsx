@@ -26,27 +26,28 @@ export default function WebrtcPage() {
 
       <ConceptBlock title="The actual problem: NAT traversal">
         <p>
-          Most devices on the internet don't have a public IP address. Your laptop has a private IP
-          (10.x.x.x, 192.168.x.x) assigned by your home router. The router has one public IP, shared
-          by every device behind it. When your browser wants to connect to a server, the server can
-          easily send back traffic — your router's NAT table remembers your outbound connection. But
-          for a peer-to-peer connection, neither browser is "the server". Browser A doesn't know
-          Browser B's public IP. Browser B doesn't know A's. Even if they did, a direct TCP
-          connection to a private IP across the internet simply doesn't route.
+          Most devices on the internet don&apos;t have a public IP address. Your laptop has a
+          private IP (10.x.x.x, 192.168.x.x) assigned by your home router. The router has one public
+          IP, shared by every device behind it. When your browser wants to connect to a server, the
+          server can easily send back traffic — your router&apos;s NAT table remembers your outbound
+          connection. But for a peer-to-peer connection, neither browser is &quot;the server&quot;.
+          Browser A doesn&apos;t know Browser B&apos;s public IP. Browser B doesn&apos;t know
+          A&apos;s. Even if they did, a direct TCP connection to a private IP across the internet
+          simply doesn&apos;t route.
         </p>
         <p>
-          This is the fundamental problem WebRTC solves, and it's why there are so many moving
+          This is the fundamental problem WebRTC solves, and it&apos;s why there are so many moving
           parts. Every protocol in the WebRTC stack exists to answer one specific question in the
-          "how do we find each other and establish a direct channel?" sequence.
+          &quot;how do we find each other and establish a direct channel?&quot; sequence.
         </p>
       </ConceptBlock>
 
       <ConceptBlock title="Signaling: you bring your own">
         <p>
-          WebRTC doesn't define how peers find each other. The signaling channel — the out-of-band
-          mechanism that exchanges connection parameters — is entirely up to you. You can use
-          WebSockets, long-polling HTTP, a message queue, or literally hand-typing JSON in a shared
-          document. The spec doesn't care.
+          WebRTC doesn&apos;t define how peers find each other. The signaling channel — the
+          out-of-band mechanism that exchanges connection parameters — is entirely up to you. You
+          can use WebSockets, long-polling HTTP, a message queue, or literally hand-typing JSON in a
+          shared document. The spec doesn&apos;t care.
         </p>
         <p>What has to travel over the signaling channel:</p>
         <p>
@@ -61,9 +62,10 @@ export default function WebrtcPage() {
           must be forwarded to the remote peer as they arrive.
         </p>
         <p>
-          The split between "WebRTC handles the media" and "you handle signaling" is a deliberate
-          design choice. Different use cases need different signaling (room servers, SIP gateways,
-          push notifications). WebRTC handles the hard parts; signaling is application logic.
+          The split between &quot;WebRTC handles the media&quot; and &quot;you handle
+          signaling&quot; is a deliberate design choice. Different use cases need different
+          signaling (room servers, SIP gateways, push notifications). WebRTC handles the hard parts;
+          signaling is application logic.
         </p>
       </ConceptBlock>
 
@@ -74,22 +76,22 @@ export default function WebrtcPage() {
           possible path is called an <strong>ICE candidate</strong>. There are three types:
         </p>
         <p>
-          <strong>Host candidates:</strong> the device's own network interfaces — its LAN IP
+          <strong>Host candidates:</strong> the device&apos;s own network interfaces — its LAN IP
           addresses. The cheapest to obtain, but only work when both peers are on the same local
           network (rare for internet calls).
         </p>
         <p>
           <strong>Server-reflexive candidates (STUN):</strong> the public IP:port that a STUN server
           observes when your browser contacts it. Your browser is behind NAT; from the outside it
-          looks like it's at 203.0.113.45:49152. A STUN server (which has a public IP) reflects that
-          back to you. Now you know your public address. You send this to your peer as a candidate;
-          the peer tries to reach you there.
+          looks like it&apos;s at 203.0.113.45:49152. A STUN server (which has a public IP) reflects
+          that back to you. Now you know your public address. You send this to your peer as a
+          candidate; the peer tries to reach you there.
         </p>
         <p>
           <strong>Relay candidates (TURN):</strong> a fallback relay server that forwards all
-          traffic when direct connection fails. TURN relays both sides' traffic through a server you
-          run. It's expensive (you pay for every byte of media bandwidth) but it works through every
-          type of NAT.
+          traffic when direct connection fails. TURN relays both sides&apos; traffic through a
+          server you run. It&apos;s expensive (you pay for every byte of media bandwidth) but it
+          works through every type of NAT.
         </p>
         <p>
           ICE tries candidates in priority order: host → server-reflexive → relay. The priority
@@ -103,19 +105,20 @@ export default function WebrtcPage() {
 
       <ConceptBlock title="Why STUN sometimes isn't enough: symmetric NAT">
         <p>
-          STUN works because most NATs are "endpoint-independent mapping" — the same source port
-          maps to the same public port regardless of the destination. So your browser's UDP port
-          12345 maps to public port 49152 for all destinations. A peer can reach you at
-          203.0.113.45:49152.
+          STUN works because most NATs are &quot;endpoint-independent mapping&quot; — the same
+          source port maps to the same public port regardless of the destination. So your
+          browser&apos;s UDP port 12345 maps to public port 49152 for all destinations. A peer can
+          reach you at 203.0.113.45:49152.
         </p>
         <p>
           Symmetric NAT is different. It creates a separate public port mapping for{' '}
-          <em>each unique destination</em>. Your browser's port 12345 maps to 49152 when talking to
-          STUN server A, but maps to 49153 when talking to peer B. The STUN server tells you 49152,
-          but peer B actually needs to reach you at 49153 — a port it doesn't know and can't guess.
+          <em>each unique destination</em>. Your browser&apos;s port 12345 maps to 49152 when
+          talking to STUN server A, but maps to 49153 when talking to peer B. The STUN server tells
+          you 49152, but peer B actually needs to reach you at 49153 — a port it doesn&apos;t know
+          and can&apos;t guess.
         </p>
         <p>
-          Symmetric NAT kills STUN-only connectivity. Both peers' STUN-discovered addresses are
+          Symmetric NAT kills STUN-only connectivity. Both peers&apos; STUN-discovered addresses are
           wrong for each other. The only fix is TURN — route traffic through a relay server that
           both peers <em>can</em> reach. This is why properly built WebRTC stacks always configure
           both STUN and TURN, and why TURN servers are non-negotiable infrastructure for production
@@ -163,8 +166,8 @@ export default function WebrtcPage() {
           fingerprints = MITM attempt, connection aborted.
         </p>
         <p>
-          <code>a=setup:actpass</code> — DTLS role. <code>actpass</code> means "I can be either
-          client or server; you decide." The answerer typically sets <code>active</code> (will
+          <code>a=setup:actpass</code> — DTLS role. <code>actpass</code> means &quot;I can be either
+          client or server; you decide.&quot; The answerer typically sets <code>active</code> (will
           initiate the DTLS handshake) or <code>passive</code>. This avoids both sides trying to
           initiate simultaneously.
         </p>
@@ -351,23 +354,23 @@ export default function WebrtcPage() {
           WebRTC uses <strong>DTLS</strong> (Datagram TLS — TLS over UDP) rather than TCP TLS
           because media runs over UDP. DTLS runs the TLS handshake over the ICE-selected UDP path.
           It handles packet loss with retransmits internally during the handshake. The
-          <em>fingerprint</em> of each peer's DTLS certificate is included in the SDP and exchanged
-          over the signaling channel — this is how peers verify they're talking to the right
-          counterpart, not a MITM.
+          <em>fingerprint</em> of each peer&apos;s DTLS certificate is included in the SDP and
+          exchanged over the signaling channel — this is how peers verify they&apos;re talking to
+          the right counterpart, not a MITM.
         </p>
         <p>
           Once DTLS completes, both sides derive symmetric keys that are handed to{' '}
           <strong>SRTP</strong> (Secure Real-time Transport Protocol). SRTP is RTP with an
-          authentication tag and optional encryption on each packet. It's lightweight — no handshake
-          overhead per packet, just encrypt-and-tag. The reason DTLS and SRTP are separate (rather
-          than just using DTLS for media) is performance: DTLS adds per-datagram overhead; SRTP adds
-          just an authentication tag. Media needs the lighter option.
+          authentication tag and optional encryption on each packet. It&apos;s lightweight — no
+          handshake overhead per packet, just encrypt-and-tag. The reason DTLS and SRTP are separate
+          (rather than just using DTLS for media) is performance: DTLS adds per-datagram overhead;
+          SRTP adds just an authentication tag. Media needs the lighter option.
         </p>
         <p>
           The result: <strong>WebRTC is always end-to-end encrypted between browsers</strong>. The
           signaling server sees SDP blobs and ICE candidates but never the media stream. A TURN
-          relay server forwards opaque encrypted packets — it can't decrypt them. This is mandated
-          by the spec, not optional.
+          relay server forwards opaque encrypted packets — it can&apos;t decrypt them. This is
+          mandated by the spec, not optional.
         </p>
       </ConceptBlock>
 
@@ -380,15 +383,16 @@ export default function WebrtcPage() {
           unreliable (like UDP). You pick per channel.
         </p>
         <p>
-          This is underused. Data channels are how Figma's multiplayer could theoretically bypass a
-          relay server. It's how gaming applications send game state peer-to-peer. It's how file
-          sharing works in browser-to-browser tools without any server-side storage. The latency is
-          as low as the network path allows — no HTTP overhead, no server hop.
+          This is underused. Data channels are how Figma&apos;s multiplayer could theoretically
+          bypass a relay server. It&apos;s how gaming applications send game state peer-to-peer.
+          It&apos;s how file sharing works in browser-to-browser tools without any server-side
+          storage. The latency is as low as the network path allows — no HTTP overhead, no server
+          hop.
         </p>
         <p>
           The catch: data channels share the ICE infrastructure. If both peers are behind symmetric
-          NAT and TURN isn't configured, data channels fail too. They're not magically exempt from
-          the NAT problem.
+          NAT and TURN isn&apos;t configured, data channels fail too. They&apos;re not magically
+          exempt from the NAT problem.
         </p>
       </ConceptBlock>
 
@@ -409,12 +413,12 @@ export default function WebrtcPage() {
           application layer — the encoder has to respond to it.
         </p>
         <p>
-          <strong>Jitter buffers</strong> exist because even on a healthy path, packets don't arrive
-          with perfectly uniform spacing. A jitter buffer holds a small window of packets (typically
-          50–150ms of audio) and releases them at a smooth rate, absorbing gaps. Too small a buffer:
-          gaps become audible glitches. Too large: latency increases. Every WebRTC engine tunes this
-          adaptively. When you hear "echo" on a call it's usually the playout buffer misconfigured,
-          not a protocol bug.
+          <strong>Jitter buffers</strong> exist because even on a healthy path, packets don&apos;t
+          arrive with perfectly uniform spacing. A jitter buffer holds a small window of packets
+          (typically 50–150ms of audio) and releases them at a smooth rate, absorbing gaps. Too
+          small a buffer: gaps become audible glitches. Too large: latency increases. Every WebRTC
+          engine tunes this adaptively. When you hear &quot;echo&quot; on a call it&apos;s usually
+          the playout buffer misconfigured, not a protocol bug.
         </p>
       </ConceptBlock>
 
@@ -432,22 +436,23 @@ export default function WebrtcPage() {
         </p>
         <p>
           <strong>SFU (Selective Forwarding Unit):</strong> each participant sends one stream to the
-          SFU server. The SFU selects which streams to forward to which participants based on who's
-          active speaker, screen layout, and bandwidth reports. Participants still receive multiple
-          streams, but they only upload once. The SFU doesn't decode or re-encode — it forwards
-          encrypted SRTP packets. This means it can't mix streams (you can't show a single "mixed"
-          video) but it's cheap to operate. Every modern video call platform (Zoom, Google Meet,
-          Discord) uses an SFU at scale. LiveKit, mediasoup, ion-SFU are open-source options.
-          Bandwidth cost: proportional to participants × streams forwarded.
+          SFU server. The SFU selects which streams to forward to which participants based on
+          who&apos;s active speaker, screen layout, and bandwidth reports. Participants still
+          receive multiple streams, but they only upload once. The SFU doesn&apos;t decode or
+          re-encode — it forwards encrypted SRTP packets. This means it can&apos;t mix streams (you
+          can&apos;t show a single &quot;mixed&quot; video) but it&apos;s cheap to operate. Every
+          modern video call platform (Zoom, Google Meet, Discord) uses an SFU at scale. LiveKit,
+          mediasoup, ion-SFU are open-source options. Bandwidth cost: proportional to participants ×
+          streams forwarded.
         </p>
         <p>
-          <strong>MCU (Multipoint Control Unit):</strong> the server decodes every participant's
-          stream, mixes them into one composite video (grid layout), and sends each participant a
-          single combined stream. Upload: one stream per participant. Download: one combined stream
-          per participant. This sounds great but the server does enormous CPU work (decoding and
-          encoding for every participant) and introduces encoding latency. MCUs were the default in
-          the SIP/H.323 era. For modern WebRTC, SFUs have largely replaced them except in
-          broadcast-to-many scenarios where viewer count is huge.
+          <strong>MCU (Multipoint Control Unit):</strong> the server decodes every
+          participant&apos;s stream, mixes them into one composite video (grid layout), and sends
+          each participant a single combined stream. Upload: one stream per participant. Download:
+          one combined stream per participant. This sounds great but the server does enormous CPU
+          work (decoding and encoding for every participant) and introduces encoding latency. MCUs
+          were the default in the SIP/H.323 era. For modern WebRTC, SFUs have largely replaced them
+          except in broadcast-to-many scenarios where viewer count is huge.
         </p>
       </ConceptBlock>
 
@@ -476,20 +481,21 @@ export default function WebrtcPage() {
 
       <ConceptBlock title="When WebRTC is the wrong choice">
         <p>
-          WebRTC's complexity is justified when you need <strong>sub-second latency</strong> and{' '}
-          <strong>peer-to-peer media</strong>. If either of those isn't required, there are simpler
-          options:
+          WebRTC&apos;s complexity is justified when you need <strong>sub-second latency</strong>{' '}
+          and <strong>peer-to-peer media</strong>. If either of those isn&apos;t required, there are
+          simpler options:
         </p>
         <p>
           <strong>Low-latency streaming to many viewers</strong>: HLS with low-latency extensions
           (LL-HLS) achieves 2–4 second latency with massive scale, CDN delivery, and no browser
-          plugin. If your audience doesn't need to talk back — streaming, webinars, live events —
-          LL-HLS or RTMP-to-CDN is vastly simpler.
+          plugin. If your audience doesn&apos;t need to talk back — streaming, webinars, live events
+          — LL-HLS or RTMP-to-CDN is vastly simpler.
         </p>
         <p>
-          <strong>Server-side recording or processing</strong>: if you need to record calls, you'll
-          need a media server anyway (an SFU or MCU). At that point you're no longer P2P and the
-          complexity overhead of WebRTC's NAT traversal comes with less benefit.
+          <strong>Server-side recording or processing</strong>: if you need to record calls,
+          you&apos;ll need a media server anyway (an SFU or MCU). At that point you&apos;re no
+          longer P2P and the complexity overhead of WebRTC&apos;s NAT traversal comes with less
+          benefit.
         </p>
         <p>
           <strong>Single-page interactive audio</strong>: the Web Audio API and WebSockets can
@@ -497,10 +503,10 @@ export default function WebrtcPage() {
           TURN, SDP negotiation, or any of the WebRTC stack.
         </p>
         <p>
-          The mistake is reaching for WebRTC because "it's the real-time standard." It's the right
-          tool specifically when: you need sub-second latency, both sides need to send media, and
-          you want to minimize relay server costs by going P2P. If you just need to stream server
-          output to a browser in real time, you don't need WebRTC.
+          The mistake is reaching for WebRTC because &quot;it&apos;s the real-time standard.&quot;
+          It&apos;s the right tool specifically when: you need sub-second latency, both sides need
+          to send media, and you want to minimize relay server costs by going P2P. If you just need
+          to stream server output to a browser in real time, you don&apos;t need WebRTC.
         </p>
       </ConceptBlock>
 

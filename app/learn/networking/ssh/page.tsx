@@ -63,21 +63,22 @@ export default function SshPage() {
           transmitting it. An eavesdropper who captures the exchange cannot derive the secret.
         </p>
         <p>
-          But a key exchange alone doesn't prevent a man-in-the-middle. If an attacker intercepts
-          the connection and poses as the server, the key exchange succeeds — with the attacker.
-          This is where the <strong>host key</strong> comes in. The server signs the key exchange
-          output with its private host key (an <code>ed25519</code> or ECDSA key stored in{' '}
-          <code>/etc/ssh/ssh_host_*</code>). The client verifies this signature against the server's
-          public host key.
+          But a key exchange alone doesn&apos;t prevent a man-in-the-middle. If an attacker
+          intercepts the connection and poses as the server, the key exchange succeeds — with the
+          attacker. This is where the <strong>host key</strong> comes in. The server signs the key
+          exchange output with its private host key (an <code>ed25519</code> or ECDSA key stored in{' '}
+          <code>/etc/ssh/ssh_host_*</code>). The client verifies this signature against the
+          server&apos;s public host key.
         </p>
         <p>
-          Where does the client get the server's public key? From <code>~/.ssh/known_hosts</code>.
-          The first time you connect to a new host, SSH asks you to confirm the key fingerprint
-          (TOFU — Trust On First Use). If you type <code>yes</code> without verifying the
-          fingerprint, you're vulnerable to MITM on that first connection. The right way: verify the
-          fingerprint out-of-band (from the cloud provider's console, your infrastructure-as-code
-          output, or a trusted colleague). Once stored, any future MITM is caught immediately —
-          which is why SSH warns loudly when a host key changes.
+          Where does the client get the server&apos;s public key? From{' '}
+          <code>~/.ssh/known_hosts</code>. The first time you connect to a new host, SSH asks you to
+          confirm the key fingerprint (TOFU — Trust On First Use). If you type <code>yes</code>{' '}
+          without verifying the fingerprint, you&apos;re vulnerable to MITM on that first
+          connection. The right way: verify the fingerprint out-of-band (from the cloud
+          provider&apos;s console, your infrastructure-as-code output, or a trusted colleague). Once
+          stored, any future MITM is caught immediately — which is why SSH warns loudly when a host
+          key changes.
         </p>
       </ConceptBlock>
 
@@ -97,7 +98,7 @@ export default function SshPage() {
           <code>~/.ssh/authorized_keys</code>). During authentication, the server sends a challenge:
           a random blob of bytes. Your SSH client signs the challenge with your private key. The
           server verifies the signature with your public key from <code>authorized_keys</code>. If
-          it verifies, you're authenticated.
+          it verifies, you&apos;re authenticated.
         </p>
         <p>
           The private key never travels. A compromised server learns nothing reusable. A brute-force
@@ -107,7 +108,7 @@ export default function SshPage() {
         <p>
           Key algorithms in order of preference: <strong>ed25519</strong> (fastest, smallest keys,
           modern, use this), <strong>ecdsa</strong> (fine), <strong>RSA 4096</strong> (legacy, still
-          used for compatibility). Avoid DSA — it's broken and removed in OpenSSH 7.0+.
+          used for compatibility). Avoid DSA — it&apos;s broken and removed in OpenSSH 7.0+.
         </p>
       </ConceptBlock>
 

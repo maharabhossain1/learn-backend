@@ -177,15 +177,13 @@ export function FirewallSim() {
 
   useEffect(() => {
     if (phase !== 'running' || step < 0) return;
-    if (step >= rules.length) {
-      setPhase('done');
-      setVerdict('DROP');
-      return;
-    }
     timerRef.current = setTimeout(() => {
       const rule = rules[step];
       if (matchesRule(rule, packet)) {
         setVerdict(rule.action);
+        setPhase('done');
+      } else if (step + 1 >= rules.length) {
+        setVerdict('DROP');
         setPhase('done');
       } else {
         setStep(s => s + 1);
@@ -195,12 +193,6 @@ export function FirewallSim() {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [phase, step, rules, packet]);
-
-  // Reset when preset or packet changes
-  useEffect(() => {
-    reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preset, packetIdx]);
 
   return (
     <div className="mt-6 rounded-xl border border-border bg-card p-5 sm:p-8">
@@ -218,7 +210,10 @@ export function FirewallSim() {
               <button
                 key={key}
                 type="button"
-                onClick={() => setPreset(key)}
+                onClick={() => {
+                  reset();
+                  setPreset(key);
+                }}
                 className={cn(
                   'rounded-md border px-3 py-1.5 font-mono text-xs transition-colors',
                   preset === key
@@ -243,7 +238,10 @@ export function FirewallSim() {
               <button
                 key={p.label}
                 type="button"
-                onClick={() => setPacketIdx(i)}
+                onClick={() => {
+                  reset();
+                  setPacketIdx(i);
+                }}
                 className={cn(
                   'rounded-md border px-3 py-1.5 font-mono text-xs transition-colors',
                   packetIdx === i
@@ -279,14 +277,6 @@ export function FirewallSim() {
           <tbody>
             {rules.map((rule, i) => {
               const isCurrent = phase === 'running' && step === i;
-              const isMatched =
-                phase === 'done' && verdict !== null && matchesRule(rule, packet) && step === -1
-                  ? false
-                  : phase === 'done' && matchesRule(rule, packet) && rule.id !== 1
-                    ? rules.findIndex(r => matchesRule(r, packet) && r.id !== 1) === i
-                    : false;
-
-              // Simpler: just highlight the row that caused the verdict
               const isDecisive =
                 phase === 'done' &&
                 verdict !== null &&
