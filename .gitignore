@@ -37,3 +37,8 @@ next-env.d.ts
 # Testing
 /coverage/
 .claude/settings.local.json
+
+# Local-only docs (backend contract, design scratch)
+FRONTEND_API_GUIDE.md
+SRS_SQL_Practice_Hub.md
+dark-theme-tokens.html

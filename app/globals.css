@@ -2,7 +2,7 @@
 
 /* ───────────────────────────────────────────────────────────────
    Design tokens — dark developer theme
-   Source of truth: dark-theme-tokens.html (style guide reference).
+   This file is the source of truth for the palette.
 
    Every color in the app should resolve to one of these variables.
    To retheme: duplicate this whole `:root` block under a selector

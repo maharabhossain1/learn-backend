@@ -53,7 +53,7 @@ All source lives at the repo root — `@/*` is the import alias for the root.
 - `features/sql-practice-hub/components/` — CodeMirror-based SQL editor, question list/filters/workspace, schema ERD dialog (built on `@xyflow/react` + `@dagrejs/dagre`), progress panel
 - `features/sql-practice-hub/topic-lessons.ts` — maps practice-hub topics back to `app/learn` lesson slugs, so a question can link to its related lesson
 
-See `FRONTEND_API_GUIDE.md` and `SRS_SQL_Practice_Hub.md` for the Django API contract this feature depends on.
+The Django API contract lives with the backend. Local copies (`FRONTEND_API_GUIDE.md`, `SRS_SQL_Practice_Hub.md`) are gitignored — read them if present.
 
 ### Config & types (shared)
 
@@ -67,7 +67,7 @@ See `FRONTEND_API_GUIDE.md` and `SRS_SQL_Practice_Hub.md` for the Django API con
 Use these skills when working in this project:
 
 | Skill                         | Invoke                         | When to use                                                                       |
-| ----------------------------- | ------------------------------- | ---------------------------------------------------------------------------------- |
+| ----------------------------- | ------------------------------ | --------------------------------------------------------------------------------- |
 | `vercel-react-best-practices` | `/vercel-react-best-practices` | React patterns, hooks, component design, performance in Next.js                   |
 | `vercel-composition-patterns` | `/vercel-composition-patterns` | Component composition, layout patterns, Server vs Client Component decisions      |
 | `ui-ux-pro-max`               | `/ui-ux-pro-max`               | UI/UX design, building or reviewing components, color/typography, shadcn/ui usage |

@@ -25,9 +25,8 @@ const QUERY_PERFORMANCE: LessonLink = {
 /**
  * Maps a question topic slug to the lesson that teaches it, so "I forgot how
  * joins work" is one click away instead of a Google search. The 20 canonical
- * topic slugs are documented in FRONTEND_API_GUIDE.md ("20 canonical topics
- * exist across all domains") — keep this list in sync with that doc, not
- * with guesses, since the API uses underscores (`group_by`, not `group-by`).
+ * topic slugs come from the Django API's topic list — keep this map in sync
+ * with the API, not with guesses, since the API uses underscores (`group_by`, not `group-by`).
  */
 const TOPIC_LESSON_MAP: Record<string, LessonLink> = {
   joins: SQL_FOUNDATIONS,
