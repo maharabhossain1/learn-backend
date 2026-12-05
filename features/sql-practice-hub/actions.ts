@@ -4,7 +4,7 @@ import { AuthError } from 'next-auth';
 
 import { ApiRequestError, runSandbox, submitSandbox } from './api-client';
 import { signIn, signOut } from './auth';
-import type { SandboxRunResult, SandboxSubmitResult } from './types';
+import type { Language, SandboxRunResult, SandboxSubmitResult } from './types';
 
 export async function loginAction(
   _prevState: string | undefined,
@@ -43,10 +43,11 @@ function toSandboxActionError(error: unknown): SandboxActionResult<never> {
 
 export async function runSqlAction(
   questionId: number,
+  language: Language,
   sql: string,
 ): Promise<SandboxActionResult<SandboxRunResult>> {
   try {
-    const data = await runSandbox(questionId, sql);
+    const data = await runSandbox(questionId, language, sql);
     return { ok: true, data };
   } catch (error) {
     return toSandboxActionError(error);
@@ -55,10 +56,11 @@ export async function runSqlAction(
 
 export async function submitSqlAction(
   questionId: number,
+  language: Language,
   sql: string,
 ): Promise<SandboxActionResult<SandboxSubmitResult>> {
   try {
-    const data = await submitSandbox(questionId, sql);
+    const data = await submitSandbox(questionId, language, sql);
     return { ok: true, data };
   } catch (error) {
     return toSandboxActionError(error);

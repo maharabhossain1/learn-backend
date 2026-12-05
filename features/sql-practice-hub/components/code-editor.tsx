@@ -9,8 +9,8 @@ import { codeEditorTheme } from '@/features/sql-practice-hub/components/code-edi
 import { getLanguageAdapter } from '@/features/sql-practice-hub/languages/registry';
 import type { DomainSchema, Language } from '@/features/sql-practice-hub/types';
 
-function draftKey(questionSlug: string): string {
-  return `sql-practice-hub:draft:${questionSlug}`;
+function draftKey(questionSlug: string, language: Language): string {
+  return `sql-practice-hub:draft:${questionSlug}:${language}`;
 }
 
 export function CodeEditor({
@@ -41,17 +41,17 @@ export function CodeEditor({
     // One-time sync from an external system (localStorage) after mount — not
     // derived-state recomputation, so the cascading-render warning doesn't apply.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setValue(window.localStorage.getItem(draftKey(questionSlug)) ?? '');
+    setValue(window.localStorage.getItem(draftKey(questionSlug, language)) ?? '');
     setDraftLoaded(true);
-  }, [questionSlug]);
+  }, [questionSlug, language]);
 
   useEffect(() => {
     if (!draftLoaded) return;
     const timeout = setTimeout(() => {
-      window.localStorage.setItem(draftKey(questionSlug), value);
+      window.localStorage.setItem(draftKey(questionSlug, language), value);
     }, 300);
     return () => clearTimeout(timeout);
-  }, [questionSlug, value, draftLoaded]);
+  }, [questionSlug, language, value, draftLoaded]);
 
   const extensions = useMemo(
     () => [...adapter.buildExtensions(schema), ...codeEditorTheme],

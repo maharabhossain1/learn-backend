@@ -1,6 +1,8 @@
+import { Activity, Hash, Layers, Trophy } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { Callout } from '@/components/features/learn/callout';
 import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
@@ -387,23 +389,103 @@ DO UPDATE SET views = page_views.views + EXCLUDED.views;
         </p>
       </ConceptBlock>
 
-      <ConceptBlock title="The query shapes interviews and production share">
+      <ConceptBlock title="4 shapes that cover most real query problems">
         <p>
-          A handful of patterns from real backend work (and LeetCode, which mirrors it) come up over
-          and over. <strong>Top-N per group</strong> — &quot;top 3 products by revenue in each
-          category&quot;: rank rows within each group using{' '}
-          <code>ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC)</code> in a CTE,
-          then keep <code>rank &lt;= 3</code>. (Window functions get a full lesson; learn this one
-          incantation now because nothing simpler solves the problem.){' '}
-          <strong>Deduplication</strong> — keep the earliest row per email: delete where{' '}
-          <code>id NOT IN (SELECT MIN(id) ... GROUP BY email)</code>, then add a UNIQUE constraint
-          so it never recurs. <strong>Gaps and streaks</strong> — &quot;temperature higher than
-          yesterday&quot;, &quot;three consecutive logins&quot;: self-join on{' '}
-          <code>date = date + INTERVAL &apos;1 day&apos;</code>, or <code>LAG()</code> to pull the
-          previous row alongside the current one. <strong>Nth-highest</strong> —{' '}
-          <code>SELECT DISTINCT salary ORDER BY salary DESC LIMIT 1 OFFSET n-1</code>, or{' '}
-          <code>DENSE_RANK</code> when ties matter. Recognize the shape and the query writes itself.
+          Almost every &quot;interesting&quot; query — at work or in a LeetCode-style interview — is
+          one of these four shapes. Learn to recognize the shape first; the query nearly writes
+          itself once you know which one you&apos;re looking at.
         </p>
+
+        <Callout variant="pattern" icon={Trophy} title="Top-N per group">
+          <p>
+            &quot;Top 3 products by revenue, in each category.&quot; Rank rows <em>inside</em> each
+            group, then keep the top ranks.
+          </p>
+        </Callout>
+        <CodeBlock
+          code={`WITH ranked AS (
+  SELECT
+    product_id, category, revenue,
+    ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC) AS rnk
+  FROM product_sales
+)
+SELECT * FROM ranked WHERE rnk <= 3;
+-- PARTITION BY category = restart the ranking for each category
+-- ORDER BY revenue DESC = rank 1 is the top earner in its category`}
+          language="sql"
+          className="mt-3"
+        />
+
+        <Callout variant="pattern" icon={Layers} title="Deduplication">
+          <p>
+            Keep the earliest row per email. Delete the rest. Lock it down so it can&apos;t happen
+            again.
+          </p>
+        </Callout>
+        <CodeBlock
+          code={`DELETE FROM users
+WHERE id NOT IN (
+  SELECT MIN(id) FROM users GROUP BY email
+);
+-- keeps the lowest id (earliest row) per email, deletes the rest
+
+ALTER TABLE users ADD CONSTRAINT users_email_unique UNIQUE (email);
+-- makes the duplicate impossible going forward, not just cleaned up once`}
+          language="sql"
+          className="mt-3"
+        />
+
+        <Callout variant="pattern" icon={Activity} title="Gaps and streaks">
+          <p>
+            &quot;Higher than yesterday.&quot; &quot;Three logins in a row.&quot; Pull the previous
+            row alongside the current one, then compare.
+          </p>
+        </Callout>
+        <CodeBlock
+          code={`WITH with_previous AS (
+  SELECT
+    recorded_on, temperature,
+    LAG(temperature) OVER (ORDER BY recorded_on) AS prev_temperature
+  FROM weather
+)
+SELECT recorded_on, temperature
+FROM with_previous
+WHERE temperature > prev_temperature;
+-- Postgres has no QUALIFY clause, so window functions get filtered in a
+-- CTE like this rather than in the same SELECT that computes them.
+
+-- Equivalent self-join, no window function at all:
+SELECT today.recorded_on, today.temperature
+FROM weather today
+JOIN weather yesterday ON yesterday.recorded_on = today.recorded_on - INTERVAL '1 day'
+WHERE today.temperature > yesterday.temperature;`}
+          language="sql"
+          className="mt-3"
+        />
+
+        <Callout variant="pattern" icon={Hash} title="Nth-highest">
+          <p>
+            The 2nd-highest salary means the 2nd-highest <em>distinct</em> value — not the 2nd row.{' '}
+            <code>DISTINCT</code> collapses ties before <code>OFFSET</code> counts them off.
+          </p>
+        </Callout>
+        <CodeBlock
+          code={`SELECT DISTINCT salary
+FROM employees
+ORDER BY salary DESC
+LIMIT 1 OFFSET 1;
+-- OFFSET 1 = skip the 1st-highest, so this returns the 2nd-highest
+-- OFFSET n-1 for the nth-highest
+
+-- DENSE_RANK when you need every tied row returned, not just one value:
+SELECT * FROM (
+  SELECT *, DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk
+  FROM employees
+) ranked
+WHERE rnk = 2;`}
+          language="sql"
+          className="mt-3"
+        />
       </ConceptBlock>
 
       <ConceptBlock title="Window functions — aggregates that don't collapse rows">

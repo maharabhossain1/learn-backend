@@ -5,11 +5,13 @@ import type {
   Attempt,
   Domain,
   DomainSchema,
+  Language,
   Paginated,
   Progress,
   QuestionDetail,
   QuestionFilters,
   QuestionListItem,
+  RoadmapDomain,
   SandboxRunResult,
   SandboxSubmitResult,
   Topic,
@@ -74,6 +76,7 @@ export async function getQuestions(
   if (filters.domain) params.set('domain', filters.domain);
   if (filters.difficulty) params.set('difficulty', filters.difficulty);
   if (filters.topic) params.set('topic', filters.topic);
+  if (filters.language) params.set('language', filters.language);
   if (filters.q) params.set('q', filters.q);
   if (filters.page) params.set('page', String(filters.page));
 
@@ -85,17 +88,25 @@ export async function getQuestion(slug: string): Promise<QuestionDetail> {
   return apiFetch<QuestionDetail>(`/questions/${slug}/`);
 }
 
-export async function runSandbox(questionId: number, sql: string): Promise<SandboxRunResult> {
+export async function runSandbox(
+  questionId: number,
+  language: Language,
+  sql: string,
+): Promise<SandboxRunResult> {
   return apiFetch<SandboxRunResult>('/sandbox/run/', {
     method: 'POST',
-    body: JSON.stringify({ question_id: questionId, sql }),
+    body: JSON.stringify({ question_id: questionId, language, sql }),
   });
 }
 
-export async function submitSandbox(questionId: number, sql: string): Promise<SandboxSubmitResult> {
+export async function submitSandbox(
+  questionId: number,
+  language: Language,
+  sql: string,
+): Promise<SandboxSubmitResult> {
   return apiFetch<SandboxSubmitResult>('/sandbox/submit/', {
     method: 'POST',
-    body: JSON.stringify({ question_id: questionId, sql }),
+    body: JSON.stringify({ question_id: questionId, language, sql }),
   });
 }
 
@@ -106,4 +117,8 @@ export async function getProgress(): Promise<Progress> {
 export async function getAttempts(questionSlug?: string): Promise<Paginated<Attempt>> {
   const query = questionSlug ? `?question=${encodeURIComponent(questionSlug)}` : '';
   return apiFetch<Paginated<Attempt>>(`/progress/attempts/${query}`);
+}
+
+export async function getRoadmap(): Promise<RoadmapDomain[]> {
+  return apiFetch<RoadmapDomain[]>('/progress/roadmap/');
 }

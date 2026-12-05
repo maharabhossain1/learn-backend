@@ -1,7 +1,7 @@
-import { ArrowLeft, BookOpen } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle2 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import {
   ApiRequestError,
@@ -43,6 +43,10 @@ export default async function QuestionPage({ params }: QuestionPageProps) {
     throw error;
   }
 
+  if (!question.is_unlocked) {
+    redirect(`/practice/domains/${question.domain.slug}/${question.difficulty}`);
+  }
+
   let schema: DomainSchema | null = null;
   try {
     schema = await getDomainSchema(question.domain.slug);
@@ -55,11 +59,11 @@ export default async function QuestionPage({ params }: QuestionPageProps) {
   return (
     <div className="flex flex-col gap-5">
       <Link
-        href="/practice"
+        href={`/practice/domains/${question.domain.slug}/${question.difficulty}`}
         className="inline-flex items-center gap-1.5 self-start font-mono text-xs text-muted-foreground transition-colors hover:text-accent"
       >
         <ArrowLeft className="size-3.5" aria-hidden />
-        Back to practice hub
+        Back to {question.domain.name} · {question.difficulty}
       </Link>
 
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
@@ -78,6 +82,9 @@ export default async function QuestionPage({ params }: QuestionPageProps) {
               </span>
               <span className="text-muted-foreground/50">·</span>
               <span className="min-w-0 truncate text-muted-foreground">{question.domain.name}</span>
+              {question.is_solved && (
+                <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-label="Solved" />
+              )}
             </div>
             <h1 className="sr-only">{question.title}</h1>
             <p className="text-[15px] leading-relaxed whitespace-pre-wrap text-foreground">
@@ -136,7 +143,7 @@ export default async function QuestionPage({ params }: QuestionPageProps) {
         <QuestionWorkspace
           questionId={question.id}
           questionSlug={question.slug}
-          language={question.language}
+          availableLanguages={question.available_languages}
           schema={schema}
         />
       </div>

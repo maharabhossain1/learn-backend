@@ -1,5 +1,7 @@
+import { Clock, Gauge, ShieldCheck, Terminal, Unlink2 } from 'lucide-react';
 import type { Metadata } from 'next';
 
+import { Callout } from '@/components/features/learn/callout';
 import { CodeBlock } from '@/components/features/learn/code-block';
 import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
@@ -62,8 +64,7 @@ postgres  1351  postgres: app_user mydb 10.0.0.5(52342) SELECT  ← a backend, w
           Alongside the backends, a fixed crew of workers runs whether or not any client is
           connected. <strong>Checkpointer</strong>: periodically flushes all dirty pages in shared
           buffers to disk, so crash recovery only replays the write-ahead log from the last
-          checkpoint (WAL and checkpoints get their own lesson).{' '}
-          <strong>Background writer (bgwriter)</strong>: trickles dirty pages to disk{' '}
+          checkpoint. <strong>Background writer (bgwriter)</strong>: trickles dirty pages to disk{' '}
           <em>between</em> checkpoints so the checkpoint itself isn&apos;t one giant I/O spike.{' '}
           <strong>WAL writer</strong>: flushes the WAL buffer to disk on a tight loop and at every
           commit — the durability guarantee lives here. <strong>Autovacuum launcher</strong>:
@@ -72,6 +73,20 @@ postgres  1351  postgres: app_user mydb 10.0.0.5(52342) SELECT  ← a backend, w
           — every time you query <code>pg_stat_activity</code> or <code>pg_stat_user_tables</code>,
           you&apos;re reading its output. The postmaster restarts any of these that crash.
         </p>
+
+        <Callout variant="concept" icon={ShieldCheck} title="Why committed data survives a crash">
+          <p>
+            Before a transaction is reported as committed, Postgres writes the change to the WAL{' '}
+            <strong>and calls fsync()</strong>&nbsp;to force it onto durable storage — not just into
+            a write buffer that vanishes on power loss. If the server crashes right after, the data
+            pages in shared_buffers can be stale or half-written; it doesn&apos;t matter. On
+            restart, Postgres replays every WAL record since the last checkpoint and rebuilds
+            exactly the state your commits promised. That replay is only trustworthy because{' '}
+            <code>fsync</code> guaranteed the WAL itself survived the crash. Set{' '}
+            <code>fsync = off</code> for a benchmark and commits get faster with a real catch: a
+            crash can silently lose transactions the client was already told succeeded.
+          </p>
+        </Callout>
       </ConceptBlock>
 
       <ConceptBlock title="A query's journey through the machine">
@@ -155,10 +170,23 @@ postgres  1351  postgres: app_user mydb 10.0.0.5(52342) SELECT  ← a backend, w
           memory (lock slots, proc array entries) for backends you never run.
         </p>
         <p>
-          The kicker is that most of those 500 connections are <em>idle</em> most of the time — your
-          web app holds them open between requests. You&apos;re paying full process cost for
-          connections doing nothing. Check yours right now:
+          The kicker is that most of those 500 connections are <em>idle</em>&nbsp;most of the time —
+          your web app holds them open between requests. You&apos;re paying full process cost for
+          connections doing nothing.
         </p>
+
+        <Callout variant="pattern" icon={Terminal} title="Try this right now">
+          <p>
+            Open a psql session against your dev box (or any app database you can reach) and run{' '}
+            <code>SELECT * FROM pg_stat_activity WHERE state = &apos;idle&apos;</code>, then count
+            the rows. We bet it outnumbers your active queries at least 10 to 1. That gap — dozens
+            of processes doing nothing, each still costing 5–10&nbsp;MB and a lock-table slot — is
+            the entire argument for pooling, made concrete on your own machine instead of taken on
+            faith.
+          </p>
+        </Callout>
+
+        <p>For the full breakdown by state:</p>
         <CodeBlock
           code={`SELECT count(*) AS total,
        count(*) FILTER (WHERE state = 'idle') AS idle,
@@ -196,6 +224,27 @@ default_pool_size = 20     ; real Postgres backends`}
           language="plaintext"
           className="mt-3"
         />
+
+        <Callout
+          variant="pitfall"
+          icon={Unlink2}
+          title='"I set search_path and it just... disappeared"'
+        >
+          <p>
+            You run <code>SET search_path = tenant_42</code>&nbsp;for a multi-tenant query, then run
+            your next query expecting the same schema — and it&apos;s querying <code>public</code>
+            &nbsp;again. Nothing crashed; the app just silently used the wrong tables. Here&apos;s
+            why: in transaction mode, PgBouncer hands your <em>next</em> transaction to whichever
+            real backend is free — almost certainly a different physical process than the one that
+            ran your <code>SET</code>. Session state (search_path, <code>SET ROLE</code>, prepared
+            statements, advisory locks) lives on that one backend, not on your app&apos;s logical
+            connection, so it doesn&apos;t follow you. The fix: use <code>SET LOCAL</code>
+            &nbsp;inside an explicit transaction (it&apos;s scoped to that transaction only, which
+            is exactly the lifetime a pooled connection actually has), or pass the tenant as a query
+            parameter instead of a session variable.
+          </p>
+        </Callout>
+
         <p>
           Django&apos;s <code>CONN_MAX_AGE</code> is the app-side half of the story: with the
           default <code>0</code>, Django opens and closes a Postgres connection <em>per request</em>{' '}
@@ -216,38 +265,58 @@ default_pool_size = 20     ; real Postgres backends`}
           at startup; the local part multiplies by connection count — which is where servers die.
         </p>
         <p>
-          <strong>shared_buffers</strong> is Postgres&apos;s own page cache. The canonical starting
-          point is <strong>25% of RAM</strong> — but the reasoning matters more than the rule:
-          Postgres deliberately relies on the <strong>OS page cache as a second-level cache</strong>
-          . A page evicted from shared_buffers is usually still in kernel memory, so the
-          &quot;miss&quot; costs a memcpy, not a disk seek. Set shared_buffers to 75% of RAM and you
-          starve that second level — often making things <em>slower</em>. On a 64&nbsp;GB server:
-          16&nbsp;GB shared_buffers, ~40&nbsp;GB left for the OS cache. Replacement is clock-sweep
-          (approximate LRU with a 0–5 usage count per buffer), so hot pages survive a one-off
-          full-table scan.
+          <strong>shared_buffers</strong>&nbsp;is Postgres&apos;s own page cache. The canonical
+          starting point is <strong>25% of RAM</strong> — but the reasoning matters more than the
+          rule: Postgres deliberately relies on the{' '}
+          <strong>OS page cache as a second-level cache</strong>. A page evicted from shared_buffers
+          is usually still in kernel memory, so the &quot;miss&quot; costs a memcpy, not a disk
+          seek. On a 64&nbsp;GB server: 16&nbsp;GB shared_buffers, ~40&nbsp;GB left for the OS
+          cache. Replacement is clock-sweep (approximate LRU with a 0–5 usage count per buffer), so
+          hot pages survive a one-off full-table scan.
         </p>
+
+        <Callout
+          variant="pitfall"
+          icon={Gauge}
+          title="You set shared_buffers = 75% and queries got slower"
+        >
+          <p>
+            The reasoning felt obvious: &quot;give Postgres more of its own cache.&quot; On a
+            64&nbsp;GB box that&apos;s 48&nbsp;GB to shared_buffers, leaving ~16&nbsp;GB for the OS.
+            Two things go wrong at once. First, the same hot pages now get cached{' '}
+            <strong>twice</strong> — once in shared_buffers, once in the OS page cache — so
+            effective cache size actually <em>shrinks</em>&nbsp;relative to what 25% + a fat OS
+            cache gave you. Second, checkpoints got worse: a bigger shared_buffers means more dirty
+            pages can accumulate before a checkpoint flushes them, so each checkpoint writes more
+            data in one burst — bigger I/O spikes, more WAL to replay if you crash mid-checkpoint.
+            The fix isn&apos;t a bigger number, it&apos;s the 25% rule plus watching{' '}
+            <code>pg_statio_user_tables</code> hit rates to confirm the working set actually fits.
+          </p>
+        </Callout>
+
         <p>
           <strong>work_mem</strong> is the most dangerous knob in the file, because it is{' '}
           <strong>per operation, not per connection</strong>. One query with two hash joins and a
           sort can claim work_mem three times. The war-story math: someone sees{' '}
-          <code>Sort Method: external merge Disk</code> in an EXPLAIN, bumps work_mem to 64&nbsp;MB
-          globally, and ships it. 200 connections × 3 operations × 64&nbsp;MB ={' '}
-          <strong>38&nbsp;GB</strong> of potential allocation on a 32&nbsp;GB server. The OOM killer
-          takes out a backend, the postmaster declares crash recovery, and every connection drops at
-          peak traffic. Keep the global value small (4–16&nbsp;MB) and raise it <em>per session</em>{' '}
-          for the one reporting query that needs it: <code>SET work_mem = &apos;256MB&apos;</code>.
-          When work_mem runs out Postgres doesn&apos;t crash — it spills the sort to temp files on
-          disk, which is slow but safe.
+          <code>Sort Method: external merge Disk</code>&nbsp;in an EXPLAIN, bumps work_mem to
+          64&nbsp;MB globally, and ships it. 200 connections × 3 operations × 64&nbsp;MB ={' '}
+          <strong>38&nbsp;GB</strong>&nbsp;of potential allocation on a 32&nbsp;GB server. The OOM
+          killer takes out a backend, the postmaster declares crash recovery, and every connection
+          drops at peak traffic. Keep the global value small (4–16&nbsp;MB) and raise it{' '}
+          <em>per session</em> for the one reporting query that needs it:{' '}
+          <code>SET work_mem = &apos;256MB&apos;</code>. When work_mem runs out Postgres
+          doesn&apos;t crash — it spills the sort to temp files on disk, which is slow but safe.
         </p>
         <p>
-          <strong>maintenance_work_mem</strong> feeds VACUUM, CREATE INDEX, and foreign-key
+          <strong>maintenance_work_mem</strong>&nbsp;feeds VACUUM, CREATE INDEX, and foreign-key
           validation. You rarely run many of these concurrently, so 512&nbsp;MB–2&nbsp;GB is safe
           and makes index builds dramatically faster (fewer sort passes).{' '}
-          <strong>effective_cache_size</strong> allocates <em>nothing</em> — it&apos;s a planner
-          hint estimating total cache across shared_buffers <em>plus</em> the OS page cache. Leave
-          it at the 4&nbsp;GB default on a 64&nbsp;GB server and the planner underestimates cache
-          efficiency and picks sequential scans where index scans would win. Set it to roughly RAM
-          minus what the OS and other processes need (~48&nbsp;GB on that server).
+          <strong>effective_cache_size</strong> allocates <em>nothing</em>&nbsp;— it&apos;s a
+          planner hint estimating total cache across shared_buffers <em>plus</em>&nbsp;the OS page
+          cache. Leave it at the 4&nbsp;GB default on a 64&nbsp;GB server and the planner
+          underestimates cache efficiency and picks sequential scans where index scans would win.
+          Set it to roughly RAM minus what the OS and other processes need (~48&nbsp;GB on that
+          server).
         </p>
       </ConceptBlock>
 
@@ -309,9 +378,9 @@ default_pool_size = 20     ; real Postgres backends`}
           or lz4); if still too big, they&apos;re sliced into chunks stored in a hidden companion{' '}
           <em>TOAST table</em>, and the main row keeps only a pointer. The practical consequence:{' '}
           <code>SELECT id, status FROM orders</code> never touches TOAST even if the{' '}
-          <code>notes</code> column holds megabytes — but <code>SELECT *</code> pays to fetch and
-          decompress every chunk. This is one of the concrete reasons &quot;don&apos;t SELECT * in
-          production&quot; is real advice, not style pedantry.
+          <code>notes</code> column holds megabytes — but <code>SELECT *</code>&nbsp;pays to fetch
+          and decompress every chunk. This is one of the concrete reasons &quot;don&apos;t SELECT *
+          in production&quot; is real advice, not style pedantry.
         </p>
       </ConceptBlock>
 
@@ -323,21 +392,36 @@ default_pool_size = 20     ; real Postgres backends`}
           random page read assumed 4× dearer — a spinning-disk assumption; on SSDs set it to ~1.1,
           one of the highest-leverage single changes you can make),{' '}
           <code>cpu_tuple_cost = 0.01</code> per row processed. It costs each candidate plan and
-          picks the cheapest. When the statistics are stale, the estimates are wrong and the plan is
-          wrong — EXPLAIN and how to read it gets a full lesson later. For now the architecture
-          point: the plan is chosen from <em>numbers about your data</em>, and you control those
-          numbers.
+          picks the cheapest. For now the architecture point: the plan is chosen from{' '}
+          <em>numbers about your data</em>, and you control those numbers — EXPLAIN and how to read
+          it gets a full lesson later.
         </p>
+
+        <Callout variant="watch-out" icon={Clock} title="How often does ANALYZE actually run?">
+          <p>
+            You don&apos;t usually run it by hand — autovacuum runs it for you, triggered per table
+            once roughly <code>10%</code> of its rows have changed (
+            <code>autovacuum_analyze_scale_factor = 0.1</code>, plus a small base threshold). For a
+            10-million-row table, that&apos;s a million changed rows before stats refresh — long
+            enough that a fast-growing or rapidly-shifting table can serve stale statistics for a
+            while. When stats go stale, the planner&apos;s row-count estimates drift from reality
+            and it picks the wrong shape of plan: a sequential scan where an index would win, or a
+            nested loop over what it thinks is a handful of rows that&apos;s actually millions. If a
+            query&apos;s performance changed after a big bulk load or delete and nothing else did,
+            running <code>ANALYZE</code>&nbsp;by hand is the first thing to try — it&apos;s
+            read-only and cheap, so there&apos;s little reason not to.
+          </p>
+        </Callout>
       </ConceptBlock>
 
       <ConceptBlock title="Observability — see the machine, don't guess">
         <p>
-          Everything in this lesson is inspectable live. <code>ps aux | grep postgres</code> shows
-          the process tree with each backend&apos;s user, database, client, and current state in its
-          process title. <code>pg_stat_activity</code> is the same view from inside SQL: one row per
-          backend with <code>state</code> (<code>active</code>, <code>idle</code>, the dreaded{' '}
-          <code>idle in transaction</code>), <code>wait_event_type</code> (is it waiting on a Lock?
-          IO? the Client?), <code>xact_start</code>, and the current query.{' '}
+          Everything in this lesson is inspectable live. <code>ps aux | grep postgres</code>
+          &nbsp;shows the process tree with each backend&apos;s user, database, client, and current
+          state in its process title. <code>pg_stat_activity</code> is the same view from inside
+          SQL: one row per backend with <code>state</code> (<code>active</code>, <code>idle</code>,
+          the dreaded <code>idle in transaction</code>), <code>wait_event_type</code> (is it waiting
+          on a Lock? IO? the Client?), <code>xact_start</code>, and the current query.{' '}
           <code>SHOW shared_buffers</code> and friends read any setting; the{' '}
           <code>pg_buffercache</code> extension shows exactly which tables occupy your shared
           buffers; <code>pg_statio_user_tables</code> gives per-table cache hit rates (hot tables

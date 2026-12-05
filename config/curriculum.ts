@@ -11,10 +11,48 @@ export type Section = {
   lessons: Lesson[];
 };
 
-export const curriculum: Section[] = [
+/**
+ * A track groups related sections (e.g. Databases = SQL + NoSQL + capstone).
+ * Lesson URLs stay /learn/<section>/<lesson>; tracks only drive navigation.
+ * Add a new track here, then list its section slugs in order.
+ */
+export type Track = {
+  slug: string;
+  title: string;
+  tagline: string;
+  sections: string[];
+};
+
+export const tracks: Track[] = [
   {
     slug: 'networking',
     title: 'Networking',
+    tagline: 'Packets, protocols and infrastructure — then build them from a raw socket.',
+    sections: ['networking', 'networking-lab'],
+  },
+  {
+    slug: 'databases',
+    title: 'Databases',
+    tagline:
+      'PostgreSQL inside-out, MongoDB, and a production capstone built milestone by milestone.',
+    sections: ['databases', 'nosql', 'capstone'],
+  },
+  {
+    slug: 'backend-thinking',
+    title: 'Backend Thinking',
+    tagline:
+      'How senior engineers find the bugs that matter — security, concurrency and money flows.',
+    sections: ['backend-thinking'],
+  },
+];
+
+/** Shown on the home page as "planned" — move into `tracks` once a section exists. */
+export const plannedTracks = ['System Design', 'Coding Interview Patterns', 'Operating Systems'];
+
+export const curriculum: Section[] = [
+  {
+    slug: 'networking',
+    title: 'Protocols & Infrastructure',
     lessons: [
       // ── Layer 1–4 Foundations ──────────────────────────────────────────
       {
@@ -185,7 +223,7 @@ export const curriculum: Section[] = [
   },
   {
     slug: 'networking-lab',
-    title: 'Practice: Build It From Scratch',
+    title: 'Build It From Scratch',
     lessons: [
       {
         slug: 'raw-tcp-echo-server',
@@ -226,7 +264,7 @@ export const curriculum: Section[] = [
   },
   {
     slug: 'databases',
-    title: 'Databases',
+    title: 'SQL & PostgreSQL',
     lessons: [
       {
         slug: 'sql-foundations',
@@ -428,6 +466,61 @@ export const curriculum: Section[] = [
       },
     ],
   },
+  {
+    slug: 'backend-thinking',
+    title: 'Lessons From a Real Audit',
+    lessons: [
+      {
+        slug: 'trust-boundaries',
+        title: 'Think in Trust Boundaries',
+        description:
+          'Principals, the "every path to the same state" rule, why shipped tokens are public, and proving bugs with failing tests.',
+        ready: true,
+      },
+      {
+        slug: 'transactions-that-lie',
+        title: 'Transactions That Lie',
+        description:
+          'Rolled-back attempt counters, check-before-lock races, non-atomic cache counters, and side effects that escape a rollback.',
+        ready: true,
+      },
+      {
+        slug: 'money-and-state-machines',
+        title: 'Money Flows & State Machines',
+        description:
+          'One asset, one claim: double payouts, forgotten "open" statuses, stale prices, and derived money computed twice.',
+        ready: true,
+      },
+      {
+        slug: 'auth-lifecycle',
+        title: 'Auth Lifecycle: OTP, Reset & Tokens',
+        description:
+          'OTP brute force, reset binding, pre-account takeover via social login, token revocation, and every login door.',
+        ready: true,
+      },
+      {
+        slug: 'authorization-in-drf',
+        title: 'Authorization in DRF',
+        description:
+          'Default-deny ViewSets, why queryset scoping is not authorization, writable fields as privileges, nested leaks.',
+        ready: true,
+      },
+      {
+        slug: 'untrusted-edges',
+        title: 'Webhooks, Files & Untrusted Input',
+        description:
+          'Payment callbacks, binding gateway proofs, markup injection beyond HTML, decompression bombs, CSV formulas.',
+        ready: true,
+      },
+      {
+        slug: 'production-config',
+        title: 'Production Config & the Endpoint Checklist',
+        description:
+          'Secrets in git, Host headers, fail-open limits, proxies, CI supply chain — and the checklist for every new endpoint.',
+        ready: true,
+      },
+    ],
+  },
 ];
 
 export function lessonPath(sectionSlug: string, lessonSlug: string): string {
@@ -436,4 +529,20 @@ export function lessonPath(sectionSlug: string, lessonSlug: string): string {
 
 export function flatLessons(): Array<Lesson & { section: string }> {
   return curriculum.flatMap(s => s.lessons.map(l => ({ ...l, section: s.slug })));
+}
+
+export function trackSections(track: Track): Section[] {
+  return track.sections
+    .map(slug => curriculum.find(s => s.slug === slug))
+    .filter((s): s is Section => s !== undefined);
+}
+
+export function trackForSection(sectionSlug: string): Track | undefined {
+  return tracks.find(t => t.sections.includes(sectionSlug));
+}
+
+/** The track owning a /learn/<section>/... path, falling back to the first track. */
+export function trackForPath(pathname: string): Track {
+  const section = pathname.split('/')[2] ?? '';
+  return trackForSection(section) ?? tracks[0];
 }

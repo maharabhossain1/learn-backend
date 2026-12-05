@@ -1,6 +1,9 @@
+import { AlertTriangle } from 'lucide-react';
 import type { Metadata } from 'next';
 
 import { BinaryIp } from '@/components/features/learn/binary-ip';
+import { Callout } from '@/components/features/learn/callout';
+import { CodeBlock } from '@/components/features/learn/code-block';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { HeaderDiagram } from '@/components/features/learn/header-diagram';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
@@ -79,13 +82,29 @@ export default function IpAddressingPage() {
 
       <BinaryIp />
 
-      <ConceptBlock title="The subnet mask: /24 and 255.255.255.0 are the same thing">
+      <ConceptBlock title="The subnet mask: the rule that makes an address usable">
         <p>
-          Before CIDR notation, the split was written as a <strong>subnet mask</strong>: a 32-bit
-          pattern with 1s over every network bit and 0s over every host bit. For /24 that&apos;s{' '}
-          <code>11111111.11111111.11111111.00000000</code> — and if you convert each octet to
-          decimal (all 8 bits on = 255, from the widget above), you get <code>255.255.255.0</code>.
-          The famous mask is literally just &quot;24 ones&quot; in decimal costume:
+          Look at <code>192.168.1.10</code> on its own and answer this: how many machines sit next
+          to it, and where does its network end? You can&apos;t. The 32 bits carry{' '}
+          <em>no marker</em> for where the network part stops and the host part begins — that
+          boundary is a local policy decision, not part of the address. A machine handed only an IP
+          knows who it is and nothing about the street it lives on.
+        </p>
+        <p>
+          The <strong>subnet mask</strong> is that missing piece. Every interface is configured with
+          an address <em>and</em> a mask, and the mask states exactly one thing:{' '}
+          <strong>which bits are the network</strong>. That single fact is what lets a host answer
+          the only routing question it ever has to answer for itself —{' '}
+          <em>is this destination on my own link, or do I hand it to the router?</em>
+        </p>
+        <p>
+          Mechanically it is a 32-bit pattern with a{' '}
+          <strong>1 over every network bit and a 0 over every host bit</strong>. For /24 that&apos;s{' '}
+          <code>11111111.11111111.11111111.00000000</code>; convert each octet to decimal (all 8
+          bits on = 255, from the widget above) and you get <code>255.255.255.0</code>. So the mask
+          and the CIDR prefix are the same statement in two notations — /24 is &quot;24 ones&quot;
+          written as a count, <code>255.255.255.0</code> is the same 24 ones written in dotted
+          decimal:
         </p>
         <p>
           <code>/8</code> = <code>255.0.0.0</code> · <code>/16</code> = <code>255.255.0.0</code> ·{' '}
@@ -93,11 +112,82 @@ export default function IpAddressingPage() {
           <code>255.255.255.192</code> (because <code>11000000</code> = 128+64 = 192).
         </p>
         <p>
-          Why &quot;mask&quot;? Because it&apos;s used with a bitwise <strong>AND</strong>: keep the
-          bits where the mask has 1s, zero the rest. <code>IP AND mask = network address</code>.
-          This one operation is how every device on the internet answers the question{' '}
-          <em>&quot;is this destination on my own network, or do I need a router?&quot;</em>
+          A prefix that doesn&apos;t land on an octet boundary is where people get lost, and the
+          reason is always the same: they read <code>192</code> as a number instead of as bits.{' '}
+          <code>255.255.255.192</code> is <code>11000000</code> in the last octet — 2 network bits,
+          6 host bits, so blocks of 2⁶ = 64 addresses: <code>.0–.63</code>, <code>.64–.127</code>,{' '}
+          <code>.128–.191</code>, <code>.192–.255</code>. Every &quot;weird&quot; mask value (128,
+          192, 224, 240, 248, 252) is just the run of leading 1s at that position.
         </p>
+      </ConceptBlock>
+
+      <ConceptBlock title="How the mask is actually used: one bitwise AND">
+        <p>
+          It is called a <em>mask</em> because of how it&apos;s applied: a bitwise{' '}
+          <strong>AND</strong> keeps the bits where the mask has 1s and zeroes everything else. The
+          result, <code>IP AND mask</code>, is the <strong>network address</strong> — the identity
+          of the link the host is attached to.
+        </p>
+        <p>
+          A host sending a packet runs that AND <strong>twice</strong> — once on its own address,
+          once on the destination — and compares:
+        </p>
+        <CodeBlock
+          showLineNumbers={false}
+          code={`me   192.168.1.10   11000000.10101000.00000001.00001010
+mask 255.255.255.0  11111111.11111111.11111111.00000000
+AND                 11000000.10101000.00000001.00000000  -> 192.168.1.0
+
+dest 192.168.1.55   11000000.10101000.00000001.00110111
+mask 255.255.255.0  11111111.11111111.11111111.00000000
+AND                 11000000.10101000.00000001.00000000  -> 192.168.1.0
+
+same network -> ARP for 192.168.1.55, deliver directly over Ethernet
+
+dest 192.168.2.55   -> AND -> 192.168.2.0   (different)
+                    -> send the frame to the default gateway instead`}
+        />
+        <p>
+          That&apos;s the whole decision procedure, and it runs on every single packet you send. Two
+          consequences worth internalizing: the host never &quot;looks up&quot; whether a
+          destination is nearby — it only compares masked bits; and a router does the very same AND
+          against each route in its table, just many times, picking the longest matching prefix.
+          Subnet masking is the one primitive under both.
+        </p>
+      </ConceptBlock>
+
+      <ConceptBlock title="Using masks properly: four rules that cover real work">
+        <p>
+          <strong>1. The mask is per-interface, not global.</strong> It belongs to the link, not the
+          machine. A server with two NICs has two masks. Changing a mask changes what that interface
+          considers &quot;local&quot; — nothing else.
+        </p>
+        <p>
+          <strong>2. The 1s must be contiguous.</strong> <code>255.255.0.255</code> is not a legal
+          mask. This is why only 33 masks exist (/0 through /32), and why every valid octet value
+          comes from that fixed list of 0, 128, 192, 224, 240, 248, 252, 254, 255.
+        </p>
+        <p>
+          <strong>3. Every host on the same link must agree on the mask.</strong> A mismatch
+          produces the classic one-way failure below — the single most common subnet bug in
+          practice.
+        </p>
+        <p>
+          <strong>4. Size the mask from the host count, then round up in bits.</strong> Need ~50
+          addresses on a link? 2⁵ = 32 is too small, 2⁶ = 64 fits → 6 host bits → a{' '}
+          <strong>/26</strong>. Need ~1000? 2¹⁰ = 1024 → <strong>/22</strong>. Always leave
+          headroom: widening a live subnet later means renumbering every host on it.
+        </p>
+        <Callout variant="pitfall" icon={AlertTriangle} title="The mismatched-mask failure">
+          <p>
+            Host A is <code>10.0.0.5/24</code>, host B is <code>10.0.0.9/16</code>. A computes{' '}
+            <code>10.0.0.0</code> for both and delivers directly. B computes <code>10.0.0.0</code>{' '}
+            for itself but sees A as local too — until you add a third host in <code>10.0.1.x</code>
+            , which B thinks is local and A thinks needs the router. The symptom is maddening:{' '}
+            <em>some</em> hosts reachable, ping working one direction, TCP hanging on the handshake.
+            When connectivity is asymmetric, compare masks before you touch anything else.
+          </p>
+        </Callout>
       </ConceptBlock>
 
       <ConceptBlock title="The lab: two machines, one question">

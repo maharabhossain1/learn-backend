@@ -34,6 +34,7 @@ export interface Domain {
   slug: string;
   schema_name: string;
   description: string;
+  order: number;
 }
 
 export interface SchemaColumn {
@@ -70,8 +71,11 @@ export interface QuestionListItem {
   title: string;
   domain: Domain;
   difficulty: Difficulty;
-  language: Language;
+  order: number;
+  available_languages: Language[];
   topics: Topic[];
+  is_solved: boolean;
+  is_unlocked: boolean;
 }
 
 export interface QuestionDetail extends QuestionListItem {
@@ -80,8 +84,27 @@ export interface QuestionDetail extends QuestionListItem {
   require_order: boolean;
 }
 
+export interface RoadmapTier {
+  difficulty: Difficulty;
+  total: number;
+  solved: number;
+  is_unlocked: boolean;
+}
+
+export interface RoadmapDomain {
+  id: number;
+  slug: string;
+  name: string;
+  order: number;
+  is_unlocked: boolean;
+  total: number;
+  solved: number;
+  tiers: RoadmapTier[];
+}
+
 export interface SandboxRequest {
   question_id: number;
+  language: Language;
   sql: string;
 }
 
@@ -128,6 +151,7 @@ export interface QuestionFilters {
   domain?: string;
   difficulty?: Difficulty;
   topic?: string;
+  language?: Language;
   q?: string;
   page?: number;
 }

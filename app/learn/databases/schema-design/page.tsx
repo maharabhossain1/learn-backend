@@ -30,14 +30,20 @@ export default function SchemaDesignPage() {
           Good schemas are not invented at the CREATE TABLE prompt. The process has four stages, and
           skipping the first two is how god tables are born. <strong>Requirements</strong>: what
           data exists, what questions will be asked of it, how big will it get, what are the read
-          and write rates. <strong>Conceptual design</strong>: identify entities (users, products,
-          orders), the relationships between them (a customer <em>places many</em> orders; an order{' '}
-          <em>contains many</em> products — that last one is many-to-many, which already tells you a
-          junction table is coming), and the attributes each entity owns.{' '}
-          <strong>Logical design</strong>: normalize — split the entities into tables so every fact
-          lives in exactly one place. <strong>Physical design</strong>: pick data types, add
-          constraints and indexes, consider partitioning. Then iterate: measure real query patterns
-          and denormalize selectively where measurement says so — never before.
+          and write rates — <em>per table</em>, because reference content and user activity in the
+          same app can sit at opposite extremes. Three more questions are cheap now and painful
+          later: <strong>how stale may each piece of data be</strong> (a balance must be exact; a
+          view count can lag by seconds — this decides trigger vs async job),{' '}
+          <strong>how long must it be kept</strong> (retention drives partitioning and archival),
+          and <strong>is it scoped per tenant</strong> (a <code>tenant_id</code> on every table is
+          trivial on day one and a migration project on day 500). <strong>Conceptual design</strong>
+          : identify entities (users, products, orders), the relationships between them (a customer{' '}
+          <em>places many</em> orders; an order <em>contains many</em> products — that last one is
+          many-to-many, which already tells you a junction table is coming), and the attributes each
+          entity owns. <strong>Logical design</strong>: normalize — split the entities into tables
+          so every fact lives in exactly one place. <strong>Physical design</strong>: pick data
+          types, add constraints and indexes, consider partitioning. Then iterate: measure real
+          query patterns and denormalize selectively where measurement says so — never before.
         </p>
         <p>
           One habit separates schemas that age well from ones that don&apos;t:{' '}
@@ -559,6 +565,118 @@ CREATE TRIGGER update_user_order_stats
         />
       </ConceptBlock>
 
+      <ConceptBlock title="The write path: design so you don't write too much">
+        <p>
+          Everything above prices reads. Every schema decision prices writes too, and the bill is{' '}
+          <strong>rows touched × indexes per row × triggers fired</strong>, paid per user action.
+          Count it. A &quot;mark verse as read&quot; tap that inserts a progress row, bumps a
+          counter on <code>users</code>, updates a streak, and fires a trigger-maintained aggregate
+          on the reading plan is four row writes and a dozen index updates — synchronously, per tap.
+          Keep inside the request transaction only what must be consistent with it; push what may
+          lag (stats, aggregates, leaderboards) to an async job. That is the staleness question from
+          the requirements stage, answered per column.
+        </p>
+        <p>
+          <strong>Hot rows.</strong> The <code>order_count</code> trigger earlier is safe because
+          each user has their own row. A single global counter —{' '}
+          <code>UPDATE site_stats SET total_reads = total_reads + 1</code> on every request —
+          funnels every writer through one row lock, so concurrent requests queue one at a time, and
+          under MVCC each increment leaves a dead tuple for vacuum (both covered in{' '}
+          <Link href="/learn/databases/locks-deadlocks" className="text-primary underline">
+            locks &amp; deadlocks
+          </Link>{' '}
+          and{' '}
+          <Link href="/learn/databases/mvcc-vacuum" className="text-primary underline">
+            MVCC &amp; vacuum
+          </Link>
+          ). Three fixes: <em>sharded counters</em> (N rows per counter, writers pick a random slot,
+          reads <code>SUM</code> them), <em>append events and aggregate periodically</em>, or{' '}
+          <em>
+            Redis <code>INCR</code> flushed to Postgres
+          </em>{' '}
+          on a schedule.
+        </p>
+        <p>
+          <strong>Append vs update in place.</strong> History, logs, and events should be
+          insert-only: no lock contention, a free audit trail, and time-partitioned so old data is
+          dropped by detaching a partition instead of a giant DELETE. Rapid-fire <em>state</em> is
+          the opposite — reading position, last seen, draft text. Don&apos;t write every change:
+          debounce on the client or buffer and flush every few seconds, and keep only the latest
+          value in one row per user with an upsert, unless you genuinely need the history. Batch
+          multi-row writes and keep transactions short (no HTTP calls inside them) — the ORM side of
+          that is in{' '}
+          <Link href="/learn/databases/orm-patterns" className="text-primary underline">
+            ORM patterns
+          </Link>
+          .
+        </p>
+        <CodeBlock
+          code={`-- hot counter → 16 slots; concurrent writers rarely collide
+CREATE TABLE verse_read_counts (
+    verse_id BIGINT   NOT NULL REFERENCES verses(id),
+    slot     SMALLINT NOT NULL CHECK (slot BETWEEN 0 AND 15),
+    n        BIGINT   NOT NULL DEFAULT 0,
+    PRIMARY KEY (verse_id, slot)
+);
+
+INSERT INTO verse_read_counts (verse_id, slot, n)
+VALUES ($1, floor(random() * 16)::int, 1)
+ON CONFLICT (verse_id, slot) DO UPDATE SET n = verse_read_counts.n + 1;
+
+-- read side: SELECT SUM(n) FROM verse_read_counts WHERE verse_id = $1;
+
+-- chatty state: one row per user, latest position wins
+INSERT INTO reading_progress (user_id, surah, ayah, updated_at)
+VALUES ($1, $2, $3, now())
+ON CONFLICT (user_id) DO UPDATE
+SET surah = EXCLUDED.surah, ayah = EXCLUDED.ayah, updated_at = now();`}
+          language="sql"
+          className="mt-3"
+        />
+        <p>
+          <strong>Separate read model for read-mostly content.</strong> When data is written rarely
+          by editors and read millions of times — Quran text with its translations, a hadith
+          collection, a product catalog — keep the normalized tables as the source of truth for
+          writes and <em>publish</em> a denormalized read model from them: a materialized view, one
+          JSONB document per verse, or a cache/CDN entry, rebuilt when content is published. Writes
+          stay honest, reads become a single key lookup, and because the source only changes on
+          publish, drift risk is close to zero. It is the denormalization rule taken to its end: the
+          copy has a named owner (the publish step) and a rebuild path (rerun it).
+        </p>
+      </ConceptBlock>
+
+      <CompareTable
+        caption="Match the design to the workload, not the whole app"
+        columns={['Workload', 'Shape', 'Write strategy']}
+        rows={[
+          [
+            'Read-mostly reference content (verses, translations)',
+            'Normalized source tables + published read model',
+            'Rebuild the read model on publish; cache aggressively',
+          ],
+          [
+            'User data (bookmarks, notes, settings)',
+            'Normalized, UNIQUE on the natural pair, indexed by user',
+            'Transactional writes; upsert instead of read-then-write',
+          ],
+          [
+            'Rapid-fire state (reading position, last seen)',
+            'One row per user holding the latest value',
+            'Debounce or buffer, then upsert',
+          ],
+          [
+            'Events, logs, history',
+            'Append-only, time-partitioned',
+            'Batched inserts; aggregate asynchronously',
+          ],
+          [
+            'Global counters and stats',
+            'Sharded counter rows or an aggregate table',
+            'Never one row every request updates',
+          ],
+        ]}
+      />
+
       <ConceptBlock title="Walkthrough: an e-commerce schema that uses everything above">
         <p>
           The doc&apos;s Amazon-style design is worth reading as a checklist of these ideas
@@ -624,11 +742,13 @@ CREATE TRIGGER update_user_order_stats
           <strong>NUMERIC for money, TIMESTAMPTZ for time, TEXT for strings</strong>; naming
           consistent (plural snake_case tables, <code>_id</code>/<code>_at</code> suffixes).
           Performance: top queries listed and indexed, verified with <code>EXPLAIN ANALYZE</code>,
-          no N+1 patterns, <code>pg_stat_statements</code> enabled and slow-query logging on. Every
-          denormalized column documented with its reason and its maintenance strategy. Security and
-          backups get their own lessons — but separate read-only DB users and tested restores belong
-          on the same pre-ship list. Indexing strategy, the seven scaling strategies (caching,
-          replication, sharding), and migrations each get their own lesson later in this section.
+          no N+1 patterns, <code>pg_stat_statements</code> enabled and slow-query logging on. Write
+          path counted per user action, no single row that every request updates, chatty state
+          debounced. Every denormalized column documented with its reason and its maintenance
+          strategy. Security and backups get their own lessons — but separate read-only DB users and
+          tested restores belong on the same pre-ship list. Indexing strategy, the seven scaling
+          strategies (caching, replication, sharding), and migrations each get their own lesson
+          later in this section.
         </p>
       </ConceptBlock>
 
@@ -640,6 +760,7 @@ CREATE TRIGGER update_user_order_stats
           'Postgres does not auto-index foreign keys — every FK column needs an explicit index, and every FK an explicit ON DELETE decision.',
           "Denormalize deliberately: measure first, pick the pattern (precomputed aggregate, snapshot, duplicated hot-join column), pick the maintenance strategy (trigger / async job / batch / materialized view), and monitor for drift — snapshots like order_items.product_name aren't redundancy, they're history.",
           'Soft delete needs a partial unique index (UNIQUE (email) WHERE deleted_at IS NULL) or deleted rows block re-registration forever. EAV, god tables, JSON-for-everything, and constraint-free schemas are the classic rot patterns.',
+          'Price the write path too: count rows and indexes touched per user action, push what may lag to async jobs, never funnel all writers through one row (shard the counter or append events), debounce chatty state into upserts, and serve read-mostly content from a published read model.',
         ]}
       />
 
@@ -799,6 +920,18 @@ CREATE TRIGGER update_user_order_stats
             answer: 2,
             explanation:
               'Multiple independent writers plus public exposure are exactly the two signals that favor UUIDs: no sequence coordination, and opaque identifiers (sequential IDs reveal volume and are enumerable). The honest costs are index size and v4’s random insert pattern causing B-tree bloat — which time-ordered UUIDv7 largely fixes. Sequences are per-database, not cluster-global, and per-service offsets are a fragile hand-rolled shard scheme.',
+          },
+          {
+            question:
+              'A Ramadan campaign page shows a live "verses read worldwide" total, stored in one row: UPDATE stats SET total = total + 1 on every verse view. Under peak traffic, p95 latency on the reading endpoint jumps from 40 ms to 3 s, while CPU sits mostly idle. What is happening and what is the fix?',
+            options: [
+              'The stats table needs an index on total so the UPDATE can find the row faster',
+              'Every request is waiting on the same row lock, so writes run one at a time — shard the counter across N rows (SUM on read), or append events / INCR in Redis and flush on a schedule',
+              'Postgres is out of connections — raise max_connections so more UPDATEs run in parallel',
+            ],
+            answer: 1,
+            explanation:
+              'A single row every request updates is a hot row: each UPDATE takes the row lock and holds it until commit, so concurrent requests queue behind one another and latency climbs while the CPU waits. An index doesn’t help (finding one row is already instant), and more connections only lengthen the queue for the same lock. Spreading the counter across slots, or moving increments out of the request path entirely, removes the single point of contention — and a campaign total can tolerate seconds of staleness.',
           },
         ]}
       />

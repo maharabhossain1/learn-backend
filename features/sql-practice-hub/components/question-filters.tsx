@@ -6,10 +6,15 @@ import { useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import type { Difficulty, Topic } from '@/features/sql-practice-hub/types';
+import type { Difficulty, Language, Topic } from '@/features/sql-practice-hub/types';
 import { cn } from '@/lib/utils';
 
 const DIFFICULTIES: Difficulty[] = ['basic', 'intermediate', 'advanced'];
+
+const LANGUAGES: { value: Language; label: string }[] = [
+  { value: 'sql', label: 'SQL' },
+  { value: 'orm', label: 'Django ORM' },
+];
 
 const DIFFICULTY_ACTIVE_CLASS: Record<Difficulty, string> = {
   basic: 'border-success bg-success text-success-foreground hover:bg-success/90',
@@ -25,9 +30,10 @@ const DIFFICULTY_INACTIVE_CLASS: Record<Difficulty, string> = {
 
 interface QuestionFiltersProps {
   topics: Topic[];
+  showDifficultyFilter?: boolean;
 }
 
-export function QuestionFilters({ topics }: QuestionFiltersProps) {
+export function QuestionFilters({ topics, showDifficultyFilter = true }: QuestionFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -35,6 +41,7 @@ export function QuestionFilters({ topics }: QuestionFiltersProps) {
   const activeDifficulty = searchParams.get('difficulty');
   const activeTopic = searchParams.get('topic');
   const activeDomain = searchParams.get('domain');
+  const activeLanguage = searchParams.get('language');
 
   const urlQuery = searchParams.get('q') ?? '';
   const [search, setSearch] = useState(urlQuery);
@@ -77,12 +84,18 @@ export function QuestionFilters({ topics }: QuestionFiltersProps) {
     updateParams({ topic: activeTopic === slug ? null : slug });
   }
 
+  function toggleLanguage(language: Language) {
+    updateParams({ language: activeLanguage === language ? null : language });
+  }
+
   function resetFilters() {
     setSearch('');
     router.replace(pathname, { scroll: false });
   }
 
-  const hasActiveFilters = Boolean(activeDifficulty || activeTopic || activeDomain || search);
+  const hasActiveFilters = Boolean(
+    activeDifficulty || activeTopic || activeDomain || activeLanguage || search,
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -112,24 +125,49 @@ export function QuestionFilters({ topics }: QuestionFiltersProps) {
         )}
       </div>
 
+      {showDifficultyFilter && (
+        <div className="flex flex-col gap-2">
+          <span className="font-mono text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            Difficulty
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {DIFFICULTIES.map(difficulty => (
+              <Badge
+                key={difficulty}
+                variant={activeDifficulty === difficulty ? 'default' : 'outline'}
+                onClick={() => toggleDifficulty(difficulty)}
+                className={cn(
+                  'cursor-pointer capitalize',
+                  activeDifficulty === difficulty
+                    ? DIFFICULTY_ACTIVE_CLASS[difficulty]
+                    : DIFFICULTY_INACTIVE_CLASS[difficulty],
+                )}
+              >
+                {difficulty}
+              </Badge>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col gap-2">
         <span className="font-mono text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          Difficulty
+          Language
         </span>
         <div className="flex flex-wrap gap-2">
-          {DIFFICULTIES.map(difficulty => (
+          {LANGUAGES.map(language => (
             <Badge
-              key={difficulty}
-              variant={activeDifficulty === difficulty ? 'default' : 'outline'}
-              onClick={() => toggleDifficulty(difficulty)}
+              key={language.value}
+              variant={activeLanguage === language.value ? 'default' : 'outline'}
+              onClick={() => toggleLanguage(language.value)}
               className={cn(
-                'cursor-pointer capitalize',
-                activeDifficulty === difficulty
-                  ? DIFFICULTY_ACTIVE_CLASS[difficulty]
-                  : DIFFICULTY_INACTIVE_CLASS[difficulty],
+                'cursor-pointer',
+                activeLanguage === language.value
+                  ? 'border-accent bg-accent text-accent-foreground hover:bg-accent/90'
+                  : 'border-border text-muted-foreground hover:border-accent/40 hover:text-accent',
               )}
             >
-              {difficulty}
+              {language.label}
             </Badge>
           ))}
         </div>
