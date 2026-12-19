@@ -4,7 +4,9 @@ import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
 import { OsiStack } from '@/components/features/learn/osi-stack';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
+import { OsiEncapsulation3D } from '@/components/features/learn/three/osi';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -38,6 +40,20 @@ export default function OsiModelPage() {
       </ConceptBlock>
 
       <OsiStack />
+
+      <Predict
+        question="As your request travels down the sender's stack from L7 to L1, what happens to its size?"
+        options={[
+          'It shrinks — lower layers compress it',
+          'It grows — every layer adds its own header around it',
+          'It stays the same — layers only read it',
+          'It gets split, so each piece is smaller',
+        ]}
+        answer={1}
+        explanation="Each layer wraps what it got from above in its own header (TLS record, TCP header, IP header, Ethernet frame), so the bytes on the wire are always bigger than what your code wrote. Splitting does happen at L4 for big payloads, but every piece still gains headers. Send the packet below and count the shells."
+      >
+        <OsiEncapsulation3D />
+      </Predict>
 
       <ConceptBlock title="The layers that actually matter to you">
         <p>
