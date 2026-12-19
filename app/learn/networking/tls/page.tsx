@@ -3,8 +3,10 @@ import type { Metadata } from 'next';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { TlsKeyExchange3D } from '@/components/features/learn/three/tls';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -43,6 +45,20 @@ export default function TlsPage() {
           the single most important idea in TLS.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="Eve sits on the café Wi-Fi and records every byte of your TLS 1.3 handshake, including both public key shares. Can she compute the session key from what she recorded?"
+        options={[
+          'Yes — the two public shares together are all the key is made from',
+          'No — each side’s private value never crosses the wire, and combining the two public shares gives a different value',
+          'Yes, if she also downloads the server’s public certificate',
+          'No — but only because the key shares are encrypted with the server’s certificate',
+        ]}
+        answer={1}
+        explanation="The shared secret is (base + a + b); the wire only ever carries (base + a) and (base + b). Combining those gives base twice, and separating a or b back out is the hard problem the whole scheme rests on. The certificate plays no part in hiding the key — it proves who you are talking to, which is what stops an active man-in-the-middle. In the scene, step to 6/7 and compare Eve’s colour with the glowing shared one."
+      >
+        <TlsKeyExchange3D />
+      </Predict>
 
       <ConceptBlock title="The TLS 1.3 handshake — one round trip">
         <p>

@@ -5,8 +5,10 @@ import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { HeaderDiagram } from '@/components/features/learn/header-diagram';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { WebSocketScaling3D } from '@/components/features/learn/three/websocket';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -280,6 +282,20 @@ export default function WebSocketPage() {
           for {'>'}1,000 concurrent connections.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="Your chat app runs two WebSocket servers behind a round-robin load balancer. Room membership lives in each process's memory. Alice (connected to server A) posts in #general; Bob, also in #general, is connected to server B. What happens?"
+        options={[
+          'Bob gets it — the load balancer copies every WebSocket frame to all backends',
+          'Bob never gets it — server A can only push down sockets it holds, and server B never hears about the message',
+          'Bob gets it the next time his browser polls server B for new messages',
+          'Bob gets it, because Alice’s browser sends the message to both servers',
+        ]}
+        answer={1}
+        explanation="A WebSocket is one TCP connection to one process. Server A writes the message to the sockets it owns and nothing else; there's no polling on the other side to pick it up later. A shared broker (Redis pub/sub) fixes it: every server subscribes and pushes to its own sockets. In the scene, send with Redis off, count the ✗, then turn it on."
+      >
+        <WebSocketScaling3D />
+      </Predict>
 
       <ConceptBlock title="Security — what WebSocket changes about the browser security model">
         <p>

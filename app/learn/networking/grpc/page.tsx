@@ -5,8 +5,10 @@ import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { HeaderDiagram } from '@/components/features/learn/header-diagram';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { GrpcLoadBalancing3D } from '@/components/features/learn/three/grpc';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -254,6 +256,20 @@ export default function GrpcPage() {
           distributes at the stream level. Always verify with a load test.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="Your orders service sends 1,000 RPC/s to inventory over a single gRPC channel. Inventory runs 10 pods behind a TCP (L4) load balancer, and CPU is maxed on one pod, so you scale to 20 pods. What happens to the per-pod load?"
+        options={[
+          'It halves — the LB now spreads RPCs across 20 pods instead of 10',
+          'Nothing changes — all RPCs still ride one connection to the same pod',
+          'It evens out after the LB health-checks the new pods',
+          'The hot pod sheds load as soon as its CPU is high',
+        ]}
+        answer={1}
+        explanation="An L4 balancer picks a backend per TCP connection, and HTTP/2 multiplexes every RPC over that one long-lived connection. No new connection, no new decision. In the scene, send 30 RPCs in L4 mode, scale to 6 pods and send again: pod-1 takes all of it. Only per-RPC balancing (an L7 proxy or client-side LB) fixes it."
+      >
+        <GrpcLoadBalancing3D />
+      </Predict>
 
       <ConceptBlock title="Interceptors — gRPC middleware">
         <p>

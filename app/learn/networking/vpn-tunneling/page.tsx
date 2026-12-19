@@ -5,9 +5,11 @@ import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { HeaderDiagram } from '@/components/features/learn/header-diagram';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
 import { SplitTunnelViz } from '@/components/features/learn/split-tunnel-viz';
+import { VpnEncapsulation3D } from '@/components/features/learn/three/vpn-tunneling';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -66,6 +68,18 @@ export default function VpnTunnelingPage() {
         </p>
       </ConceptBlock>
 
+      <Predict
+        question="You're on hotel Wi-Fi with no VPN running, and psql tries to connect to 10.20.0.14:5432 — your company's database. What happens to the packet?"
+        options={[
+          'It reaches the database — IP routing gets any packet to its destination eventually',
+          'It leaves via the default route, and the first internet router drops it: nobody routes the private 10.0.0.0/8 range',
+          'The hotel router forwards it to the nearest 10.x network it knows',
+          'The OS refuses to send it because the address is private',
+        ]}
+        answer={1}
+        explanation="Private ranges are only meaningful inside the network that owns them; on the public internet there is no route to 10.20.0.14. Getting there requires wrapping the packet in one addressed to something reachable — that is the whole idea of a tunnel. Try 'No VPN → corp Postgres' in the 3D scene below."
+      />
+
       <ConceptBlock title="Encapsulation: a packet inside a packet">
         <p>
           Take a concrete example: your laptop wants to reach <code>10.20.0.14:5432</code> (a
@@ -108,6 +122,20 @@ export default function VpnTunnelingPage() {
           stream. A VPN operates at layer 3; SSH forwarding operates per-connection at layer 4.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="The VPN is up (split tunnel, 10.20.0.0/16 via tun0) and psql connects to 10.20.0.14:5432. What can the hotel Wi-Fi operator see on the wire?"
+        options={[
+          'Your IP → 10.20.0.14:5432, with the payload encrypted',
+          `UDP from your IP to the VPN gateway's public IP — the 10.20.0.14 destination is inside the ciphertext`,
+          'Nothing at all — VPN traffic is invisible to the network',
+          'The SQL queries, because Postgres traffic is not TLS by default',
+        ]}
+        answer={1}
+        explanation="Tunnel-mode encryption covers the whole original packet, header included, so only the outer header is readable: who you are and which VPN server you talk to — not where you are going inside. Send the packet below and read the label as it passes the hotel Wi-Fi node: outer header in the clear, inner packet encrypted."
+      >
+        <VpnEncapsulation3D />
+      </Predict>
 
       <ConceptBlock title="WireGuard — the modern default">
         <p>

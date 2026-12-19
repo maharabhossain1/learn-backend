@@ -4,8 +4,10 @@ import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { LoadBalancer3D } from '@/components/features/learn/three/load-balancing';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -81,6 +83,32 @@ export default function LoadBalancingPage() {
           load, then least connections; hashing when locality itself is the point.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="Four backends behind round robin. A burst of 16 requests arrives where every 4th one is a 5-second report and the rest take a few milliseconds. What do the backends look like a second later?"
+        options={[
+          'Evenly loaded — round robin gives each backend 4 requests, so the work is balanced',
+          'Server A is grinding all 4 reports at once while B, C and D sit idle',
+          'The balancer notices A is slow and moves reports to the idle servers',
+          'Each backend ends up with exactly one report',
+        ]}
+        answer={1}
+        explanation="Round robin balances request COUNT, not request COST: positions 1, 5, 9, 13 all map to A, so A gets every report. Send the burst below and watch tower A grow amber, then switch to least connections and send again — new requests now steer around the busy server."
+      >
+        <LoadBalancer3D />
+      </Predict>
+
+      <Predict
+        question="Server C crashes. The balancer probes /healthz every second and ejects a backend after 3 failed probes in a row. Are any users affected?"
+        options={[
+          'No — the balancer reroutes instantly, so nobody notices',
+          'Yes — for about 3 seconds C stays in rotation and every request sent to it fails',
+          'Yes — the whole pool goes down until C is restarted',
+          'No — requests to C just wait in a queue until it comes back',
+        ]}
+        answer={1}
+        explanation="Detection is not instant: until the failure threshold is crossed, C is still in rotation and keeps receiving its share of new requests, which fail (an L7 balancer can retry them elsewhere; an L4 one cannot). In the scene above, press Kill C during a burst and watch the failed counter climb until C turns 'out of rotation'."
+      />
 
       <ConceptBlock title="Health checks: how the fleet self-heals">
         <p>

@@ -4,8 +4,10 @@ import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { Proxies3D } from '@/components/features/learn/three/proxies';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -85,6 +87,20 @@ export default function ProxiesPage() {
           and other attack patterns before they reach the application.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="An employee's laptop (198.51.100.7) sends traffic through the company's forward proxy (203.0.113.80) to your site, which runs behind Nginx. In your Django app, what is the TCP peer address of the request (REMOTE_ADDR)?"
+        options={[
+          '198.51.100.7 — the laptop that made the request',
+          '203.0.113.80 — the forward proxy',
+          'Your Nginx — the app’s TCP connection comes from the reverse proxy',
+          'Your site’s own public IP, because Nginx rewrites it',
+        ]}
+        answer={2}
+        explanation="Every proxy opens a new TCP connection, so the app's peer is always the last hop — your Nginx. The client's identity is two proxies away: the forward proxy replaced it with its own IP, and Nginx can only report what it saw (203.0.113.80) in X-Forwarded-For. In the scene, turn on both proxies, send a request and read each box."
+      >
+        <Proxies3D />
+      </Predict>
 
       <ConceptBlock title="HTTP CONNECT — how forward proxies tunnel HTTPS">
         <p>
@@ -216,6 +232,18 @@ export default function ProxiesPage() {
         </p>
       </ConceptBlock>
 
+      <Predict
+        question="Your Django app sits behind one Nginx that appends the client IP to X-Forwarded-For, and your rate limiter reads the leftmost XFF entry. An attacker at 198.51.100.7 sends a request with the header X-Forwarded-For: 1.1.1.1. Which IP does your rate limiter see?"
+        options={[
+          '198.51.100.7 — Nginx overwrites whatever the client sent',
+          '1.1.1.1 — the client-supplied value stays first; Nginx appends the real IP after it',
+          'Nginx’s own private IP',
+          'Nothing — Nginx rejects requests that already carry X-Forwarded-For',
+        ]}
+        answer={1}
+        explanation="Appending keeps the client's fake value at the front: the header becomes “1.1.1.1, 198.51.100.7”. The leftmost entry is attacker-controlled; only entries added by proxies you run can be trusted. (You can try exactly this with “Client fakes XFF” in the 3D scene above.)"
+      />
+
       <ConceptBlock title="X-Forwarded-For — reading the real client IP (and why it lies)">
         <p>
           When a reverse proxy forwards a request, it adds the original client IP to the{' '}
@@ -227,10 +255,10 @@ export default function ProxiesPage() {
         </p>
         <p>
           Reading left-to-right: 1.2.3.4 is the original client. Each subsequent proxy appended its
-          upstream source IP.{' '}
-          <strong>The rightmost IP is always the one your server can trust</strong> — it&apos;s the
-          address of the last hop, which is your proxy (a machine you control). The leftmost values
-          are whatever the client or earlier proxies sent — they can be spoofed.
+          upstream source IP. <strong>The rightmost IP is the one your server can trust</strong> —
+          your own proxy (a machine you control) appended it, and it&apos;s the address that proxy
+          actually saw connecting to it. Everything to its left is whatever the client or earlier
+          proxies sent — it can be spoofed.
         </p>
         <p>
           The attack: a client sends <code>X-Forwarded-For: 1.1.1.1</code> in their request,
@@ -241,9 +269,11 @@ export default function ProxiesPage() {
         </p>
         <p>
           The correct approach: configure your application to trust a specific number of hops from
-          the right based on how many proxies you actually run. If you have one reverse proxy, read
-          the second-from-right value (<code>rightmost - 1</code>). Or, better: configure your proxy
-          to overwrite (not append) the header with the known real client IP and mark it as trusted.
+          the right based on how many proxies you actually run. With one reverse proxy, read the
+          rightmost value — it&apos;s the client address your proxy saw. With N proxies you run,
+          count N entries from the right (e.g. <code>ProxyFix(x_for=N)</code>); anything further
+          left is client-supplied. Or, better: configure your proxy to overwrite (not append) the
+          header with the known real client IP and mark it as trusted.
         </p>
         <p>
           <code>X-Real-IP</code> is a simpler single-value header that Nginx can set to the client
@@ -342,15 +372,15 @@ export default function ProxiesPage() {
           },
           {
             question:
-              'Your backend receives: X-Forwarded-For: 5.5.5.5, 10.0.0.1. Your reverse proxy is at 10.0.0.1. What is the real client IP?',
+              'Your only reverse proxy is Nginx, which appends the address it sees ($proxy_add_x_forwarded_for). Django receives X-Forwarded-For: 5.5.5.5, 203.0.113.9. Which IP should your rate limiter use?',
             options: [
-              '5.5.5.5 — it is leftmost so it is the original client',
-              '10.0.0.1 — that is the rightmost and most trusted entry',
-              '5.5.5.5, but only if you trust the full chain — 5.5.5.5 could be spoofed by the client',
+              '5.5.5.5 — leftmost is the original client',
+              '203.0.113.9 — the entry your own Nginx appended',
+              'Neither — X-Forwarded-For can never be trusted',
             ],
-            answer: 2,
+            answer: 1,
             explanation:
-              'The leftmost entry is client-supplied and can be forged. A client could send "X-Forwarded-For: 5.5.5.5" in their request, and your proxy appended 10.0.0.1 making the full chain "5.5.5.5, 10.0.0.1". You know 10.0.0.1 is your proxy (trustworthy), but 5.5.5.5 is what the client claimed. If you trust only one hop, read the entry immediately left of your proxy IP.',
+              'Nginx appended 203.0.113.9: the address that actually opened the TCP connection to it. 5.5.5.5 was already in the header when the request arrived, so the client wrote it and could have forged it. With one proxy, trust exactly one entry from the right; with N proxies you run, trust N.',
           },
           {
             question:

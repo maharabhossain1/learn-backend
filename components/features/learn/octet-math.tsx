@@ -67,8 +67,8 @@ export function OctetMath() {
           </p>
         )}
         <p className="mt-3 text-xs text-muted-foreground">
-          Turn everything on: 128+64+32+16+8+4+2+1 = <strong className="text-accent">255</strong> —
-          that&apos;s why an octet can never exceed 255.
+          Turn everything on: 128+64+32+16+8+4+2+1 = <strong className="text-accent">255</strong>
+          {" — that's why an octet can never exceed 255."}
         </p>
       </div>
     </div>

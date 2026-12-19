@@ -4,8 +4,10 @@ import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { DnsResolution3D } from '@/components/features/learn/three/dns';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -39,6 +41,18 @@ export default function DnsPage() {
           the resolver does the legwork.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="Your laptop looks up api.example.com and nobody nearby has asked for it recently (cold caches everywhere). How many DNS servers does your laptop itself send a query to?"
+        options={[
+          'One — the recursive resolver, which then talks to the root, TLD and authoritative servers for it',
+          'Three — root, then .com, then example.com, following each referral itself',
+          'One — the authoritative server for example.com, found via the registrar',
+          'Thirteen — one to each root server, in parallel, to get the fastest answer',
+        ]}
+        answer={0}
+        explanation="Your OS runs only a stub resolver: it asks one recursive resolver one question and waits. The resolver is the one that follows referrals down the tree. In the animation below, the left actor is that resolver — your laptop never appears in the middle steps."
+      />
 
       <ConceptBlock title="A full cold resolution, step by step">
         <p>
@@ -134,6 +148,20 @@ export default function DnsPage() {
           failover belongs at a load balancer, not in DNS.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="api.example.com has TTL 300. The resolver cached it 60 seconds ago. You now change the A record to a new IP. A user behind that resolver looks it up right away. What do they get?"
+        options={[
+          'The new IP — the authoritative server notifies resolvers that cached the record',
+          'The old IP, for up to ~240 more seconds, until the cached copy expires',
+          'An error until the change has propagated through the root and .com servers',
+          'The new IP, but only if you lower the TTL to 60 before making the change',
+        ]}
+        answer={1}
+        explanation="Nothing is pushed. The resolver keeps serving its cached copy until that copy's own TTL runs out — and the root and .com servers never held your A record at all. In the scene: look up, change the record, look up again, then use Wait 60 s and watch when the stale answer finally turns into the new IP."
+      >
+        <DnsResolution3D />
+      </Predict>
 
       <ConceptBlock title="Transport: UDP, mostly">
         <p>

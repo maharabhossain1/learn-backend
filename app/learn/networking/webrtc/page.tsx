@@ -5,8 +5,10 @@ import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
 import { NatTypeExplorer } from '@/components/features/learn/nat-type-explorer';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { WebRtcIce3D } from '@/components/features/learn/three/webrtc';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -127,6 +129,20 @@ export default function WebrtcPage() {
       </ConceptBlock>
 
       <NatTypeExplorer />
+
+      <Predict
+        question="Peer A is behind a port-restricted cone NAT, Peer B behind a symmetric NAT. Both browsers have STUN and TURN configured and gathered host, srflx and relay candidates. Where does the call's media end up flowing?"
+        options={[
+          'Directly between the srflx addresses — STUN found both public IPs',
+          'Through the signaling server, since it already connects both peers',
+          'Through the TURN relay — the only pair whose checks succeed',
+          'Nowhere — the call fails with iceConnectionState "failed"',
+        ]}
+        answer={2}
+        explanation="B's symmetric NAT uses a different public port toward A than the one STUN saw, and A's NAT only accepts packets from the exact address it has sent to, so the srflx pair's checks fail. The relay pair still works, so ICE picks it. The call connects, and TURN carries every byte. The signaling server never carries media. In the scene, run ICE in both NAT modes and compare the connectivity-check step."
+      >
+        <WebRtcIce3D />
+      </Predict>
 
       <ConceptBlock title="SDP anatomy — what the blob actually says">
         <p>

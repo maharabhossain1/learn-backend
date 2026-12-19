@@ -4,8 +4,10 @@ import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { HttpsSetupRace3D } from '@/components/features/learn/three/https-setup-costs';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -323,6 +325,20 @@ export default function HttpsSetupCostsPage() {
           cheapest at the bottom:
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="Your API’s users are ~160 ms RTT away and almost all are first-time visitors. You switch from TCP + TLS 1.3 to HTTP/3 (QUIC). How long until a new visitor receives the first byte of a response?"
+        options={[
+          'Unchanged at ~480 ms — QUIC only speeds up returning visitors',
+          '~480 ms → ~320 ms: one round trip removed',
+          '~480 ms → ~160 ms: QUIC needs no handshake at all',
+          'A few ms faster — QUIC mainly uses quicker encryption',
+        ]}
+        answer={1}
+        explanation="TCP + TLS 1.3 needs a TCP round trip, a TLS round trip, then the request round trip: 3 × 160 ms. QUIC folds transport and TLS setup into one flight, so it is 2 × 160 ms — with no prior visit needed. Only the 0-RTT variants need a returning client. In the scene, compare the “TCP + TLS 1.3” and “QUIC (HTTP/3)” lanes, then turn on “returning visitor” and watch the bottom lanes shrink."
+      >
+        <HttpsSetupRace3D />
+      </Predict>
 
       <CompareTable
         caption="Cost comparison of HTTPS connection establishment strategies"

@@ -9,8 +9,10 @@ import { HeaderDiagram } from '@/components/features/learn/header-diagram';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
 import { OctetMath } from '@/components/features/learn/octet-math';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SubnetLab } from '@/components/features/learn/subnet-lab';
+import { SubnetBlocks3D } from '@/components/features/learn/three/ip-addressing';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -237,6 +239,20 @@ dest 192.168.2.55   -> AND -> 192.168.2.0   (different)
           <code>2^(remaining host bits) − 2</code>.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="You carve 10.0.0.0/24 into /26 subnets for four teams. A new server gets 10.0.0.130. Which subnet is it in, and how many machines can that subnet hold?"
+        options={[
+          '10.0.0.128/26 — 62 usable hosts',
+          '10.0.0.130/26 — 64 usable hosts',
+          '10.0.0.0/26 — 62 usable hosts',
+          '10.0.0.128/26 — 64 usable hosts',
+        ]}
+        answer={0}
+        explanation="/26 leaves 6 host bits, so the /24 splits into blocks of 64: .0, .64, .128, .192. 130 falls in the block starting at .128, and the first (.128, network) and last (.191, broadcast) addresses are reserved — 62 usable. In the scene, press “split” twice from /24 to /26 and watch the yellow cube's block; the grey cubes at each end are the two you lose."
+      >
+        <SubnetBlocks3D />
+      </Predict>
 
       <ConceptBlock title="Private ranges — the addresses you see every day">
         <p>

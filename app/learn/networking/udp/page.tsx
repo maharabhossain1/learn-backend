@@ -5,8 +5,10 @@ import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { HeaderDiagram } from '@/components/features/learn/header-diagram';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { UdpVsTcp3D } from '@/components/features/learn/three/udp';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -147,6 +149,20 @@ export default function UdpPage() {
           chosen per job.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="Mid-call, one 20 ms voice packet is lost. The audio is carried over TCP in one call and over UDP in another. What does each listener hear right after the loss?"
+        options={[
+          'Both hear a 20 ms gap, then normal audio',
+          'TCP: silence until the retransmit arrives, then everything plays late. UDP: a 20 ms blip, then audio on time',
+          'TCP: a 20 ms blip. UDP: silence while the packet is re-sent',
+          'Neither notices — both protocols recover the packet within the 20 ms frame',
+        ]}
+        answer={1}
+        explanation="TCP must deliver bytes in order, so every newer frame waits behind the missing one until the retransmit lands (about one RTT later), and the call stays that much behind. UDP never re-sends: the app conceals one 20 ms gap and keeps playing fresh audio. In the scene, press “Drop next packet” and compare the two “what the listener hears” strips and the mouth-to-ear delay."
+      >
+        <UdpVsTcp3D />
+      </Predict>
 
       <ConceptBlock title="The plot twist: QUIC / HTTP/3">
         <p>

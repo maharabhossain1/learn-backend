@@ -6,8 +6,10 @@ import { FirewallSim } from '@/components/features/learn/firewall-sim';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
 import { NatTypeExplorer } from '@/components/features/learn/nat-type-explorer';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { NatTable3D } from '@/components/features/learn/three/nat-firewalls';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -106,6 +108,20 @@ export default function NatFirewallsPage() {
           (DNAT) from a host port to a container&apos;s private IP. Same mechanism, smaller scale.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="Laptops 192.168.1.7 and 192.168.1.9 sit behind one router with a single public IP. Both happen to pick source port 51234 to reach the same server on :443. The server's replies come back to the router. How does each reply reach the right laptop?"
+        options={[
+          'It can’t — the second connection fails because the port is already taken',
+          'The router gives each connection its own public source port and looks the reply’s destination port up in its translation table',
+          'The server includes the laptop’s private IP in the reply, and the router reads it',
+          'The router broadcasts each reply to every device on the LAN and the wrong one ignores it',
+        ]}
+        answer={1}
+        explanation="NAPT rewrites the source port too (51234 → 61001 for one, 61002 for the other) and records each mapping. The server only ever sees the router's public IP and those ports. In the scene, send from A and then from B and watch two different rows appear. Then go idle and see what happens to a reply when its row is gone."
+      >
+        <NatTable3D />
+      </Predict>
 
       <ConceptBlock title="The four NAT types — why they matter for P2P">
         <p>
