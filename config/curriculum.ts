@@ -31,6 +31,13 @@ export const tracks: Track[] = [
     sections: ['networking', 'networking-lab'],
   },
   {
+    slug: 'network-security',
+    title: 'Network Security',
+    tagline:
+      'Think like an attacker, defend like an engineer — every attack paired with how to detect and stop it.',
+    sections: ['netsec'],
+  },
+  {
     slug: 'databases',
     title: 'Databases',
     tagline:
@@ -211,12 +218,94 @@ export const curriculum: Section[] = [
           'tcpdump, Wireshark, ss, dig/nslookup, mtr, nmap, curl -v — the complete toolkit for diagnosing live network problems.',
         ready: false,
       },
-      // ── Network Security ───────────────────────────────────────────────
+    ],
+  },
+  {
+    slug: 'netsec',
+    title: 'Attack & Defense',
+    lessons: [
       {
-        slug: 'network-attacks',
-        title: 'Network Attacks & Defense',
+        slug: 'threat-modeling',
+        title: 'Threat Modeling a Network',
         description:
-          'DDoS anatomy, port scanning, traffic analysis, IDS/IPS, and what actually stops attackers at the network layer.',
+          'Attack surface, trust zones and data flows — STRIDE on a real backend diagram before touching a tool.',
+        ready: false,
+      },
+      {
+        slug: 'recon-and-scanning',
+        title: 'Recon & Port Scanning',
+        description:
+          'How SYN, connect and UDP scans work, what open/closed/filtered really mean, and what defenders see in their logs.',
+        ready: false,
+      },
+      {
+        slug: 'layer2-attacks',
+        title: 'Layer 2 Attacks: ARP, MAC & VLAN',
+        description:
+          'ARP spoofing, MAC flooding and VLAN hopping on the local network — and DAI, port security and DHCP snooping that stop them.',
+        ready: false,
+      },
+      {
+        slug: 'dns-attacks',
+        title: 'DNS Attacks & DNSSEC',
+        description:
+          'Cache poisoning, the Kaminsky attack, DNS tunneling for exfiltration, and what DNSSEC, DoT and DoH actually protect.',
+        ready: false,
+      },
+      {
+        slug: 'tls-interception',
+        title: 'TLS Interception & PKI Trust',
+        description:
+          'How MITM works, why certificate validation is the whole game, corporate TLS inspection, HSTS, downgrade attacks and CT logs.',
+        ready: false,
+      },
+      {
+        slug: 'ddos',
+        title: 'DDoS: Floods, Amplification & Mitigation',
+        description:
+          'Volumetric, protocol and application-layer attacks, SYN cookies, reflection/amplification, and how scrubbing and rate limits absorb them.',
+        ready: false,
+      },
+      {
+        slug: 'ssrf-cloud-metadata',
+        title: 'SSRF & Cloud Metadata',
+        description:
+          'When your server fetches URLs for users: reaching 169.254.169.254, internal services, IMDSv2 and egress controls.',
+        ready: false,
+      },
+      {
+        slug: 'request-smuggling',
+        title: 'HTTP Request Smuggling',
+        description:
+          'Content-Length vs Transfer-Encoding desync between proxy and backend, and how to make every hop parse the same request.',
+        ready: false,
+      },
+      {
+        slug: 'segmentation-zero-trust',
+        title: 'Segmentation & Zero Trust',
+        description:
+          'DMZs, VLANs, security groups, microsegmentation and mTLS — limiting blast radius when something is already breached.',
+        ready: false,
+      },
+      {
+        slug: 'ids-and-flow-logs',
+        title: 'Detection: IDS, Flow Logs & Zeek',
+        description:
+          'Signature vs anomaly detection, Suricata and Zeek, VPC flow logs, and which network signals actually catch intrusions.',
+        ready: false,
+      },
+      {
+        slug: 'packet-forensics',
+        title: 'Packet Forensics',
+        description:
+          'Reading a capture after an incident: following streams, spotting beaconing and exfiltration, and building a timeline.',
+        ready: false,
+      },
+      {
+        slug: 'wireless-security',
+        title: 'Wi-Fi Security',
+        description:
+          'WPA2 vs WPA3 handshakes, evil twins, deauthentication, and 802.1X/EAP for networks you are responsible for.',
         ready: false,
       },
     ],
