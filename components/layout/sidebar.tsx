@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
+import { ReviewNav } from '@/components/features/review/review-nav';
 import { SearchTrigger } from '@/components/features/search/search-trigger';
 import { fallbackTrackIcon, trackIcons } from '@/components/layout/curriculum-icons';
 import { lessonPath, trackForPath, tracks, trackSections } from '@/config/curriculum';
@@ -129,6 +130,8 @@ export function Sidebar() {
       <div className="px-3 pt-3">
         <SearchTrigger className="w-full" />
       </div>
+
+      <ReviewNav />
 
       <TrackSwitcher currentSlug={track.slug} />
 

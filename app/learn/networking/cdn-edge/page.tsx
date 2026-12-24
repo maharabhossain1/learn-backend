@@ -4,8 +4,10 @@ import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { CdnEdge3D } from '@/components/features/learn/three/cdn-edge';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -140,6 +142,20 @@ export default function CdnEdgePage() {
           content whose URL can&apos;t change, like <code>/index.html</code>.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="A London user just fetched /logo.png through the Frankfurt PoP (a miss, so Frankfurt now has it cached). A minute later a user in Dhaka, routed to the Singapore PoP, requests the same URL. What happens?"
+        options={[
+          'Cache hit — the CDN cached it once, so every PoP now has it',
+          'Cache miss at Singapore — that PoP has its own cache and must fetch from origin',
+          'Singapore fetches it from Frankfurt instead of the origin, so it is a hit',
+          'The request is routed to Frankfurt, where the copy lives',
+        ]}
+        answer={1}
+        explanation="Each PoP caches independently: a miss in Frankfurt warms Frankfurt only. Anycast still sends the Dhaka user to the nearest PoP, and Singapore pays its own origin trip the first time. (Some CDNs add a mid-tier 'shield' cache to soften this, but the edge PoP itself still misses.) In the scene, send London then Dhaka and watch the long orange arc appear again — then send Jakarta, which shares the Singapore PoP and gets a hit."
+      >
+        <CdnEdge3D />
+      </Predict>
 
       <ConceptBlock title="Edge compute — running code at the PoP, not just caching bytes">
         <p>

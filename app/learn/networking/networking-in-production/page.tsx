@@ -4,7 +4,9 @@ import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
+import { ProductionRequest3D } from '@/components/features/learn/three/networking-in-production';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -180,6 +182,20 @@ export default function NetworkingInProductionPage() {
           layer that has no TTL of its own.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="Checkout calls a payments API with axios and no timeout option. Payments accepts the TCP connection but never answers. The app sits behind an ALB with a 60-second idle timeout. What does the user see?"
+        options={[
+          'A 500 from the app after a few seconds, when axios gives up',
+          'A 504 from the ALB after about 60 seconds, while the app is still waiting',
+          'The request hangs forever, because nothing has a timeout',
+          'A 502 within milliseconds, because the ALB detects the dead upstream',
+        ]}
+        answer={1}
+        explanation="axios has no timeout by default, so the clock that should fire at the app never exists. The next clock out is the load balancer's idle timeout, which ends the request with a 504, while the app keeps holding the socket and the work. In the scene, pick 'No client timeout', send it, and watch which ring turns red. Then compare it with 'Stale DNS', where a client timeout is set."
+      >
+        <ProductionRequest3D />
+      </Predict>
 
       <CompareTable
         caption="Framework-level networking knobs"

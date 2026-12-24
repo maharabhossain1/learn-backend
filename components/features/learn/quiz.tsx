@@ -2,10 +2,12 @@
 
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
 import { isPassed, PASS_RATIO, recordQuizResult } from '@/lib/progress';
+import { recordQuizAnswer } from '@/lib/review';
 import { cn } from '@/lib/utils';
 
 export type QuizQuestion = {
@@ -80,6 +82,13 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
             <>Score {Math.round(PASS_RATIO * 100)}%+ to mark this lesson complete</>
           )}
         </p>
+        <p className="mt-4 text-xs text-muted-foreground">
+          These questions are now in your{' '}
+          <Link href="/learn/review" className="text-accent hover:underline">
+            review queue
+          </Link>{' '}
+          — they come back just before you&apos;d forget them.
+        </p>
         <button
           type="button"
           onClick={reset}
@@ -125,6 +134,7 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
                     onClick={() => {
                       setPicked(i);
                       if (i === q.answer) setScore(s => s + 1);
+                      recordQuizAnswer(pathname, q, i === q.answer);
                     }}
                     className={cn(
                       'flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm transition-all',

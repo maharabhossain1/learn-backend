@@ -4,8 +4,10 @@ import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { ContainerNetwork3D } from '@/components/features/learn/three/container-networking';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -50,6 +52,20 @@ export default function ContainerNetworkingPage() {
         </p>
       </ConceptBlock>
 
+      <Predict
+        question="In docker compose, the postgres service has no ports: entry. Django (172.20.0.3) connects to postgres:5432 on the same compose network. What happens to that packet?"
+        options={[
+          'It fails — without ports: published, nothing can reach the postgres container',
+          'It leaves through the host NAT and is DNATed back in to postgres',
+          'It crosses the bridge directly to 172.20.0.4 with both IPs unchanged — no NAT, no published port',
+          "It goes through the host's loopback interface",
+        ]}
+        answer={2}
+        explanation="Containers on the same network are on the same switch: the bridge forwards the frame port to port, and iptables never rewrites it. ports: only creates a DNAT rule for traffic arriving at the HOST. In the scene, send django → postgres and watch the header stay the same, then send django → api.github.com and LAN → host:8000 and watch it change inside iptables."
+      >
+        <ContainerNetwork3D />
+      </Predict>
+
       <ConceptBlock title="Service discovery: Docker's embedded DNS">
         <p>
           Container IPs change on every recreation, so nothing hardcodes them. On every user-defined
@@ -63,6 +79,18 @@ export default function ContainerNetworkingPage() {
           translate host name&quot; almost always means they aren&apos;t.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="Django runs with DATABASE_HOST=localhost. Postgres is healthy in its own container on the same compose network, listening on 5432. What does Django get?"
+        options={[
+          'A connection to Postgres — localhost means this Docker host, and Postgres runs on it',
+          "Connection refused — the packet loops back inside Django's own namespace, where nothing listens on 5432",
+          'A timeout — the bridge drops loopback packets',
+          'A connection, but only if Postgres publishes ports: "5432:5432"',
+        ]}
+        answer={1}
+        explanation="Each namespace has its own lo. 127.0.0.1 never reaches eth0, so the packet never touches the bridge. Pick django → localhost:5432 in the 3D scene above and watch the packet turn around inside the django box."
+      />
 
       <ConceptBlock title="The localhost trap">
         <p>

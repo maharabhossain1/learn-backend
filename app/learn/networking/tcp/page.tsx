@@ -4,8 +4,10 @@ import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { HeaderDiagram } from '@/components/features/learn/header-diagram';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { TcpReliability3D } from '@/components/features/learn/three/tcp';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -97,6 +99,20 @@ export default function TcpPage() {
           one byte.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="The sender has 1000, 1500, 2000 and 2500 in flight (500 bytes each). The segment starting at 1500 is lost; the other three arrive. What does the receiver do?"
+        options={[
+          'Sends ACK 3000 — it acknowledges the highest byte it has received',
+          'Answers every one of them with ACK 1500 and hands the app only bytes 1000–1499; 2000–2999 wait in the kernel buffer',
+          'Hands 1000–1499 and 2000–2999 to the app now, and asks for 1500 later',
+          'Discards 2000 and 2500, since they arrived out of order, and waits for a timeout',
+        ]}
+        answer={1}
+        explanation="ACKs are cumulative and name the next byte expected, so every segment after the hole re-sends ACK 1500. The receiver keeps 2000–2999 (it does not throw them away) but cannot release them to the app until 1500 arrives — that is head-of-line blocking. In the scene, watch the amber slots pile up behind the red hole, and count the duplicate ACKs until the sender fast-retransmits."
+      >
+        <TcpReliability3D />
+      </Predict>
 
       <ConceptBlock title="Anatomy of the TCP header">
         <p>

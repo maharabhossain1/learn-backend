@@ -4,9 +4,11 @@ import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
 import { SshTunnelViz } from '@/components/features/learn/ssh-tunnel-viz';
+import { SshJumpVsAgent3D } from '@/components/features/learn/three/ssh';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -195,6 +197,18 @@ export default function SshPage() {
 
       <SshTunnelViz />
 
+      <Predict
+        question="You run ssh -J bastion.example.com private.internal. Which machine performs the key exchange and host-key check with private.internal — and signs with your private key?"
+        options={[
+          'The bastion — it connects to private.internal on your behalf',
+          'Your laptop — the bastion only relays a TCP byte stream',
+          'Both — the bastion authenticates first, then your laptop',
+          'Nobody — ProxyJump skips host-key checks for internal hosts',
+        ]}
+        answer={1}
+        explanation="ProxyJump asks the bastion for a plain TCP pipe to private.internal:22, then runs a full SSH session from your laptop through it. The bastion carries ciphertext it cannot read. In the 3D scene after the agent-forwarding section, connect in ProxyJump mode and follow the thin green session #2 all the way from your laptop."
+      />
+
       <ConceptBlock title="ProxyJump — chaining through bastions">
         <p>
           In most production setups, servers in a private subnet are not directly reachable. You SSH
@@ -248,6 +262,20 @@ export default function SshPage() {
           Use ProxyJump for bastions.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="You ssh -A into the bastion, then ssh app.internal from there. Meanwhile an attacker has root on the bastion. While your session is open, what can they do?"
+        options={[
+          'Nothing — your private key never left your laptop',
+          'Copy ~/.ssh/id_ed25519 from the bastion and use it later',
+          'Use your forwarded agent socket to log in as you to any server your key is trusted on',
+          'Only read the bastion’s own logs',
+        ]}
+        answer={2}
+        explanation="The key file is never copied — but it doesn't need to be. Root can point SSH_AUTH_SOCK at your forwarded socket and your laptop's agent will sign their login. Run both modes below, then toggle 'Root on bastion': with -A a red session opens to db.internal; with -J the attacker sees only ciphertext."
+      >
+        <SshJumpVsAgent3D />
+      </Predict>
 
       <ConceptBlock title="SSH hardening — the checklist that matters">
         <p>

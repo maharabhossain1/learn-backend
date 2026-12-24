@@ -1,4 +1,4 @@
-import { BookOpen, GitBranch, Layers, SquareTerminal, Terminal } from 'lucide-react';
+import { BookOpen, Brain, GitBranch, Layers, Orbit, SquareTerminal, Terminal } from 'lucide-react';
 import Link from 'next/link';
 
 import { ContinueLink, TrackGrid } from '@/components/features/home/track-grid';
@@ -17,6 +17,20 @@ export default function HomePage() {
         </div>
         <SearchTrigger className="hidden w-full max-w-sm sm:flex" />
         <SearchTrigger variant="icon" className="ml-auto sm:hidden" />
+        <Link
+          href="/learn/review"
+          className="hidden shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent sm:inline-flex"
+        >
+          <Brain className="size-3.5" aria-hidden />
+          Review
+        </Link>
+        <Link
+          href="/map"
+          className="hidden shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent sm:inline-flex"
+        >
+          <Orbit className="size-3.5" aria-hidden />
+          Memory map
+        </Link>
         <Link
           href="/practice"
           className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-3 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:border-accent/40 hover:text-accent"

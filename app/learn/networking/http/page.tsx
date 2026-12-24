@@ -4,8 +4,10 @@ import { CompareTable } from '@/components/features/learn/compare-table';
 import { ConceptBlock } from '@/components/features/learn/concept-block';
 import { KeyTakeaways } from '@/components/features/learn/key-takeaways';
 import { LessonHeader } from '@/components/features/learn/lesson-header';
+import { Predict } from '@/components/features/learn/predict';
 import { Quiz } from '@/components/features/learn/quiz';
 import { SequencePlayer } from '@/components/features/learn/sequence-player';
+import { HttpMultiplexing3D } from '@/components/features/learn/three/http';
 import { LessonPager } from '@/components/layout/lesson-pager';
 
 export const metadata: Metadata = {
@@ -163,6 +165,20 @@ export default function HttpPage() {
           NAT-traversable substrate QUIC needed to be deployable.
         </p>
       </ConceptBlock>
+
+      <Predict
+        question="A page loads /report, /app.css and /app.js over one HTTP/2 connection on a lossy mobile link. One TCP packet carrying part of /report is lost; the packets right after it carried /app.css frames and arrived fine. When can the browser use /app.css?"
+        options={[
+          'Immediately — HTTP/2 streams are independent, so /app.css never waits for /report',
+          'Only after the lost /report packet is retransmitted and arrives — TCP won’t hand over any bytes past the gap',
+          'Only after all of /report has finished downloading, exactly like HTTP/1.1',
+          'Never — the whole HTTP/2 connection is reset and every request is retried',
+        ]}
+        answer={1}
+        explanation="HTTP/2 streams are independent only at the HTTP layer. Underneath, TCP delivers one ordered byte stream, so bytes after a gap wait in the kernel buffer even if they belong to another stream. In the scene, pick HTTP/2, turn on Drop a packet and watch the cyan and pink frames pile up in the red “held” area — then repeat with HTTP/3."
+      >
+        <HttpMultiplexing3D />
+      </Predict>
 
       <CompareTable
         caption="HTTP versions compared"
